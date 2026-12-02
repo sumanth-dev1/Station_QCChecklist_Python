@@ -2,12 +2,12 @@ $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $desktopDir = [System.Environment]::GetFolderPath('Desktop')
 $iconPath = Join-Path $projectDir "static\stationary_kavach_logo.ico"
 
-# 1. Create Desktop Shortcut: Station QC
+# 1. Create Desktop Shortcut: Station QC (via start.bat)
 $wsh = New-Object -ComObject WScript.Shell
 $shortcutPath = Join-Path $desktopDir "Station QC.lnk"
 $shortcut = $wsh.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "wscript.exe"
-$shortcut.Arguments = "`"$projectDir\launch_silent.vbs`""
+$shortcut.TargetPath = Join-Path $projectDir "start.bat"
+$shortcut.Arguments = ""
 $shortcut.WorkingDirectory = $projectDir
 $shortcut.Description = "Launch Station QC Python Application (http://localhost:5001/login.html)"
 if (Test-Path $iconPath) {
