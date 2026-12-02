@@ -8,11 +8,12 @@ deleteImage_bp = Blueprint('deleteImage', __name__)
 @deleteImage_bp.route('/deleteImage', methods=['POST'])
 def deleteImage():
     data = request.get_json(silent=True) or request.form
-    station_id = data.get('station_id') or data.get('station-id')
+    raw_station_id = data.get('station_id') if data.get('station_id') is not None else data.get('station-id')
+    station_id = str(raw_station_id).strip() if raw_station_id is not None else ""
     s_no = data.get('s_no') or data.get('sno')
     img_path = data.get('imgPath') or data.get('image_path')
 
-    if not station_id or not s_no or not img_path:
+    if station_id == "" or not s_no or not img_path:
         return jsonify({'success': False, 'message': 'Missing parameters'})
 
     conn = None

@@ -5,6 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QA Audit Report</title>
+  <script>
+    // Authentication Guard: Ensure user is logged in
+    (function () {
+      const userId = localStorage.getItem("user_id");
+      if (!userId) {
+        window.location.replace("login.html");
+      }
+    })();
+  </script>
   <style>
     /* General Body Style */
     body {
@@ -287,6 +296,11 @@
         </button>
 
         <button class="pdf-option"
+          onclick="openManual('Manual_Documents/Installation/5.1.7_Connectivity%20Drawing%20For%20Dual%20Tower%20Radio%20Interface.pdf')">
+          5.1.7 Connectivity Drawing For Dual Tower Radio Interface
+        </button>
+
+        <button class="pdf-option"
           onclick="openManual('Manual_Documents/Installation/5.2.1_516760040_KAVACH_SM_OCIP_INSTALLATION_DRAWING%20-%20signed.pdf')">
           5.2.1 516760040 KAVACH SM OCIP INSTALLATION DRAWING - signed
         </button>
@@ -360,21 +374,38 @@
   <script>
     function createNewReport() {
       const storedUserId = localStorage.getItem("user_id");
+      const storedUsername = localStorage.getItem("username");
       const storedEmployeeName = localStorage.getItem("employee_name");
+      const storedRole = localStorage.getItem("role");
+      if (!storedUserId) {
+        window.location.replace("login.html");
+        return;
+      }
       sessionStorage.clear();
       localStorage.clear();
       if (storedUserId) localStorage.setItem("user_id", storedUserId);
+      if (storedUsername) localStorage.setItem("username", storedUsername);
       if (storedEmployeeName) localStorage.setItem("employee_name", storedEmployeeName);
+      if (storedRole) localStorage.setItem("role", storedRole);
       window.location.href = 'create.html#0.0';
     }
 
     function viewReport() {
-      window.location.href = 'viewReports';
+      const storedUserId = localStorage.getItem("user_id");
+      if (!storedUserId) {
+        window.location.replace("login.html");
+        return;
+      }
+      window.location.href = 'viewReports?user_id=' + encodeURIComponent(storedUserId);
     }
 
     function logout() {
-      alert("Logging out...");
-      window.location.href = 'login.html';
+      if (confirm("Are you sure you want to logout?")) {
+        sessionStorage.clear();
+        localStorage.clear();
+        fetch('logout', { method: 'POST' }).catch(() => {});
+        window.location.replace('login.html');
+      }
     }
 
     function showManualModal() {

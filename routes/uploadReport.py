@@ -19,7 +19,7 @@ def uploadReport():
     upload_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'uploads', 'reports'))
     os.makedirs(upload_dir, exist_ok=True)
 
-    file_name = file.filename
+    file_name = os.path.basename(file.filename)
     dest_path = os.path.join(upload_dir, file_name)
     file.save(dest_path)
 

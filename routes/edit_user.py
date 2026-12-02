@@ -70,12 +70,14 @@ def edit_user():
             conn = None
             try:
                 conn = get_connection()
-                cursor = conn.cursor()
+                cursor = conn.cursor(buffered=True)
                 cursor.execute("UPDATE loginpage SET password = %s WHERE id = %s", (new_password, user_id))
                 cursor.close()
-                conn.close()
                 success = "Password updated successfully."
             except Exception as e:
                 error = f"Error updating password: {e}"
+            finally:
+                if conn and conn.is_connected():
+                    conn.close()
 
     return render_template_string(EDIT_USER_HTML, error=error, success=success)

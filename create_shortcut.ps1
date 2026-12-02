@@ -9,7 +9,7 @@ $shortcut = $wsh.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = "wscript.exe"
 $shortcut.Arguments = "`"$projectDir\launch_silent.vbs`""
 $shortcut.WorkingDirectory = $projectDir
-$shortcut.Description = "Launch Station QC Python Application (http://localhost:5001/)"
+$shortcut.Description = "Launch Station QC Python Application (http://localhost:5001/login.html)"
 if (Test-Path $iconPath) {
     $shortcut.IconLocation = "$iconPath,0"
 } else {
@@ -22,7 +22,7 @@ Write-Output "Created Desktop Shortcut at: $shortcutPath"
 $urlPath = Join-Path $desktopDir "Station QC (Web Link).url"
 $urlContent = @"
 [InternetShortcut]
-URL=http://localhost:5001/
+URL=http://localhost:5001/login.html
 IconIndex=0
 IconFile=$iconPath
 "@

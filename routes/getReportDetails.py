@@ -15,7 +15,7 @@ def getReportDetails():
     try:
         conn = get_connection()
         cursor = conn.cursor(dictionary=True, buffered=True)
-        cursor.execute("SELECT * FROM report WHERE station_id = %s OR file_name LIKE %s LIMIT 1", (station_id, f"%{station_id}%"))
+        cursor.execute("SELECT * FROM report WHERE file_name LIKE %s ORDER BY upload_date DESC LIMIT 1", (f"%{station_id}%",))
         report = cursor.fetchone()
         cursor.close()
 

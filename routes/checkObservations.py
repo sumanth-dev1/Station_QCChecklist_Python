@@ -30,13 +30,14 @@ TABLE_NAMES = {
 def checkObservations():
     data = request.get_json(silent=True) or request.form
 
-    station_id = data.get("stationId") or data.get("station-id")
+    raw_station_id = data.get("stationId") if data.get("stationId") is not None else data.get("station-id")
+    station_id = str(raw_station_id).strip() if raw_station_id is not None else ""
     zone = data.get("zone")
     division = data.get("division")
     section_id_raw = data.get("sectionId") or data.get("section-id")
     subsection = data.get("subsection")
 
-    if not station_id or section_id_raw is None:
+    if station_id == "" or section_id_raw is None:
         return jsonify({"error": "Missing required parameters", "received": data})
 
     try:

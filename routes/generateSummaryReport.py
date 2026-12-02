@@ -181,18 +181,6 @@ def generateSummaryReport():
             "laying_of_sectional_ofc_cable", "gps_gsm_antenna", "rfid_tags", "tag_to_tag_distance"
         ]
 
-        db_aspects = {}
-        for tbl in obs_tables:
-            try:
-                cursor.execute(f"SELECT S_no, observation_text FROM {tbl} WHERE observation_text IS NOT NULL AND TRIM(observation_text) <> '' GROUP BY S_no, observation_text")
-                for r in cursor.fetchall():
-                    sno = str(r['S_no']).strip()
-                    text = strip_tags_and_entities(r['observation_text'])
-                    if sno not in db_aspects and text != '':
-                        db_aspects[sno] = text
-            except Exception:
-                pass
-
         checklist_master = [
             {'sno': '2.1', 'section': '2_Building', 'obs': 'KAVACH Building Works'},
             {'sno': '3.1', 'section': '3_Tower', 'obs': 'Tower Installation'},
@@ -215,6 +203,9 @@ def generateSummaryReport():
             {'sno': '5.1.4', 'section': '5.1_Kavach unit', 'obs': 'Earthing'},
             {'sno': '5.1.5', 'section': '5.1_Kavach unit', 'obs': 'Termination Unit'},
             {'sno': '5.1.6', 'section': '5.1_Kavach unit', 'obs': 'Termination Unit'},
+            {'sno': '5.1.7', 'section': '5.1_Kavach unit', 'obs': 'Twin Tower Radio Interface'},
+            {'sno': '5.1.8', 'section': '5.1_Kavach unit', 'obs': 'Twin Tower Radio Interface'},
+            {'sno': '5.1.9', 'section': '5.1_Kavach unit', 'obs': 'Twin Tower Radio Interface'},
             {'sno': '5.2.1', 'section': '5.2_SMOCIP', 'obs': 'Installation'},
             {'sno': '5.2.2', 'section': '5.2_SMOCIP', 'obs': 'Termination Unit'},
             {'sno': '5.2.3', 'section': '5.2_SMOCIP', 'obs': 'Termination Unit'},
@@ -290,79 +281,6 @@ def generateSummaryReport():
             {'sno': '13.1', 'section': '13_Components Inspection', 'obs': 'Materials Inspection (Which are not Inspected by RDSO or Consignee)'},
         ]
 
-        for m_item in checklist_master:
-            if m_item['sno'] in db_aspects:
-                m_item['obs'] = db_aspects[m_item['sno']]
-
-        sec1_map = {}
-        try:
-            cursor.execute("""
-                SELECT S_no, observation_text 
-                FROM verification_of_equipment_serial_numbers 
-                WHERE observation_text IS NOT NULL AND TRIM(observation_text) <> '' 
-                GROUP BY S_no 
-                ORDER BY CAST(SUBSTRING_INDEX(S_no, '.', -1) AS UNSIGNED)
-            """)
-            for sec1_row in cursor.fetchall():
-                sno = str(sec1_row['S_no']).strip()
-                obs_text = strip_tags_and_entities(sec1_row['observation_text'])
-                if sno not in sec1_map and obs_text:
-                    sec1_map[sno] = obs_text
-        except Exception:
-            pass
-
-        custom_templates = {}
-        try:
-            cursor.execute("SELECT id, section_id, s_no, description FROM row_templates ORDER BY id ASC")
-            for rt_row in cursor.fetchall():
-                rt_sno = str(rt_row['s_no']).strip()
-                rt_desc = strip_tags_and_entities(rt_row['description'])
-                rt_sec_id = str(rt_row['section_id'] or '').strip()
-                if rt_sno:
-                    custom_templates[rt_sno] = {
-                        'sno': rt_sno,
-                        'obs': rt_desc,
-                        'section_id': rt_sec_id
-                    }
-                    if rt_sno.startswith('1.') or rt_sec_id in ['2_0', '2']:
-                        sec1_map[rt_sno] = rt_desc
-        except Exception:
-            pass
-
-        max_sec1 = 68
-        for s in sec1_map.keys():
-            p = s.split('.')
-            if len(p) > 1 and p[1].isdigit() and int(p[1]) > max_sec1:
-                max_sec1 = int(p[1])
-
-        for i in range(1, max_sec1 + 1):
-            sno = f"1.{i}"
-            obs_label = sec1_map.get(sno, db_aspects.get(sno, f"Equipment serial number verification ({sno})"))
-            checklist_master.append({
-                'sno': sno,
-                'section': '1.0_Serial Number verification',
-                'obs': obs_label
-            })
-
-        existing_sno_set = {it['sno'] for it in checklist_master}
-        for sno, obs_label in sec1_map.items():
-            if sno not in existing_sno_set:
-                checklist_master.append({
-                    'sno': sno,
-                    'section': '1.0_Serial Number verification',
-                    'obs': obs_label
-                })
-                existing_sno_set.add(sno)
-
-        for rt_sno, rt_info in custom_templates.items():
-            if rt_sno not in existing_sno_set:
-                checklist_master.append({
-                    'sno': rt_sno,
-                    'section': get_section_name_for_sno(rt_sno, rt_info['section_id']),
-                    'obs': rt_info['obs']
-                })
-                existing_sno_set.add(rt_sno)
-
         station_id_map = {}
         try:
             cursor.execute("SELECT station_id, station_name FROM station")
@@ -375,33 +293,6 @@ def generateSummaryReport():
         except Exception:
             pass
 
-        active_station_ids = []
-        for rep_st, rep_info in latest_reports.items():
-            raw_st = (rep_info['raw_station'] or '').strip().upper()
-            if rep_st in station_id_map: active_station_ids.extend(station_id_map[rep_st])
-            if raw_st in station_id_map: active_station_ids.extend(station_id_map[raw_st])
-        active_station_ids = list(set(active_station_ids))
-
-        if active_station_ids:
-            in_clause = ','.join(str(int(sid)) for sid in active_station_ids)
-            for tbl in obs_tables:
-                try:
-                    cursor.execute(f"SELECT DISTINCT S_no, observation_text FROM {tbl} WHERE station_id IN ({in_clause}) AND S_no IS NOT NULL AND TRIM(S_no) <> ''")
-                    for c_row in cursor.fetchall():
-                        c_sno = str(c_row['S_no']).strip()
-                        if c_sno and c_sno not in existing_sno_set:
-                            c_obs = strip_tags_and_entities(c_row['observation_text'])
-                            if not c_obs:
-                                c_obs = db_aspects.get(c_sno, f"Observation ({c_sno})")
-                            checklist_master.append({
-                                'sno': c_sno,
-                                'section': get_section_name_for_sno(c_sno),
-                                'obs': c_obs
-                            })
-                            existing_sno_set.add(c_sno)
-                except Exception:
-                    pass
-
         station_pending_map = {}
         station_na_map = {}
         station_obs_map = {}
@@ -409,11 +300,14 @@ def generateSummaryReport():
         station_report_total_map = {}
         station_report_closed_map = {}
         station_report_open_map = {}
+        station_body_na_rules = {}
+        parsed_station_ids = []
         skipped_reports = []
 
+        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
         for station, rep in latest_reports.items():
             rel_path = os.path.join('uploads', 'reports', rep['file_name'])
-            pdf_path = rel_path
+            pdf_path = os.path.join(base_dir, rel_path)
             if not os.path.exists(pdf_path) and getattr(config, 'LEGACY_UPLOADS_DIR', None):
                 candidate2 = os.path.join(config.LEGACY_UPLOADS_DIR, 'reports', rep['file_name'])
                 if os.path.exists(candidate2):
@@ -443,28 +337,14 @@ def generateSummaryReport():
                 text = '\n'.join([p.extract_text() or '' for p in reader.pages])
 
                 # Extract the exact Station ID from the PDF report header
-                m_sid = re.search(r'Station\s+ID\s+Station\s+Name[^\n]*\n\s*(\d+)', text, re.I)
+                m_sid = re.search(r'Station\s+ID\s+Station\s+Name[^\n]*\n\s*(\S+)', text, re.I)
                 if m_sid:
-                    matched_ids = [int(m_sid.group(1))]
+                    matched_ids = [m_sid.group(1).strip()]
                 else:
                     matched_ids = []
                     if norm_st in station_id_map: matched_ids.extend(station_id_map[norm_st])
                     if raw_st in station_id_map: matched_ids.extend(station_id_map[raw_st])
                     matched_ids = list(set(matched_ids))
-
-                for sid in matched_ids:
-                    for tbl in obs_tables:
-                        try:
-                            cursor.execute(f"SELECT S_no, observation_status FROM {tbl} WHERE station_id = %s", (sid,))
-                            for obs_row in cursor.fetchall():
-                                sno_key = str(obs_row['S_no'] or '').strip()
-                                st_val = str(obs_row['observation_status'] or '').strip()
-                                if sno_key:
-                                    station_obs_map[station][sno_key] = st_val
-                                if st_val.lower() in ['not applicable', 'na', 'n/a', 'not installed']:
-                                    station_na_map[station][sno_key] = True
-                        except Exception:
-                            pass
 
                 summary_search_text = text
                 billing_pos = summary_search_text.lower().find('station billing summary')
@@ -515,43 +395,47 @@ def generateSummaryReport():
                     continue
 
                 station_pending_map[station] = pending_set
+                parsed_station_ids.extend(matched_ids)
 
-                body_text = text
-                if pos != -1:
-                    body_text = text[:pos]
+                # Load DB observations only for verified parsed station IDs (preferring non-'Select' statuses)
+                for sid in matched_ids:
+                    for tbl in obs_tables:
+                        try:
+                            cursor.execute(f"SELECT S_no, observation_status FROM {tbl} WHERE station_id = %s", (sid,))
+                            for obs_row in cursor.fetchall():
+                                sno_key = str(obs_row['S_no'] or '').strip()
+                                st_val = str(obs_row['observation_status'] or '').strip()
+                                if not sno_key or sno_key == '13.2':
+                                    continue
+                                prev_val = station_obs_map[station].get(sno_key, '')
+                                if prev_val and prev_val.lower() not in ('', 'select') and st_val.lower() in ('', 'select'):
+                                    continue
+                                station_obs_map[station][sno_key] = st_val
+                                if st_val.lower() in ['not applicable', 'na', 'n/a', 'not installed']:
+                                    station_na_map[station][sno_key] = True
+                                elif sno_key in station_na_map[station]:
+                                    del station_na_map[station][sno_key]
+                        except Exception:
+                            pass
 
-                # Section-level NA
-                sec_matches = re.findall(r'(?:^|\n)\s*(?:Section\s+)?([2-9]|1[0-3])\.0\s+[^\r\n]*?Not Applicable', body_text, re.I)
-                for sec_num in sec_matches:
-                    for item in checklist_master:
-                        parts = item['sno'].split('.')
-                        if parts[0] == sec_num:
-                            station_na_map[station][item['sno']] = True
-
-                # Subsection-level NA
-                sub_matches = re.findall(r'(?:^|\n)\s*(4\.1|4\.2|5\.1|5\.2|5\.3|5\.4|5\.5)[^:\r\n]*:\s*Not Applicable', body_text, re.I)
-                for sub_sec in sub_matches:
-                    for item in checklist_master:
-                        if item['sno'].startswith(sub_sec):
-                            station_na_map[station][item['sno']] = True
-
-                # Row-level NA
+                body_text = text[:pos] if pos != -1 else text
+                station_body_na_rules[station] = {
+                    'sec': re.findall(r'(?:^|\n)\s*(?:Section\s+)?([2-9]|1[0-3])\.0\s+[^\r\n]*?Not Applicable', body_text, re.I),
+                    'sub': re.findall(r'(?:^|\n)\s*(4\.1|4\.2|5\.1|5\.2|5\.3|5\.4|5\.5)[^:\r\n]*:\s*Not Applicable', body_text, re.I),
+                    'rows': []
+                }
                 for b_line in body_text.splitlines():
                     if 'not applicable' in b_line.lower():
                         row_m = re.search(r'^\s*(\d+\.\d+(?:\.\d+)?)', b_line)
                         if row_m:
                             matched_sno = row_m.group(1)
                             if not re.match(r'^\d+\.0$', matched_sno):
-                                station_na_map[station][matched_sno] = True
+                                station_body_na_rules[station]['rows'].append(matched_sno)
 
-                na_count = len(station_na_map[station])
-                fallback_total = max(0, len(checklist_master) - na_count)
-                fallback_open = report_open_points if report_open_points is not None else (expected_total if expected_total is not None else actual_count)
-                fallback_closed = max(0, fallback_total - fallback_open)
-
-                station_report_total_map[station] = report_total_points if report_total_points is not None else fallback_total
-                station_report_closed_map[station] = report_closed_points if report_closed_points is not None else fallback_closed
-                station_report_open_map[station] = report_open_points if report_open_points is not None else fallback_open
+                station_report_total_map[station] = report_total_points
+                station_report_closed_map[station] = report_closed_points
+                station_report_open_map[station] = report_open_points
+                station_report_open_map[f"__fallback_{station}"] = (expected_total if expected_total is not None else actual_count)
             except Exception as e:
                 skipped_reports.append({
                     'file_name': rep['file_name'],
@@ -562,6 +446,115 @@ def generateSummaryReport():
                     'reason': f"PDF parse error: {e}"
                 })
 
+        parsed_station_ids = list(dict.fromkeys(str(sid) for sid in parsed_station_ids if sid))
+
+        # Populate observation descriptions & any station-specific extra rows strictly from parsed stations
+        db_aspects = {}
+        sec1_map = {}
+        custom_templates = {}
+        if parsed_station_ids:
+            p_placeholders = ','.join(['%s'] * len(parsed_station_ids))
+            p_params = tuple(parsed_station_ids)
+            for tbl in obs_tables:
+                try:
+                    cursor.execute(
+                        f"SELECT S_no, MAX(observation_text) AS observation_text FROM {tbl} "
+                        f"WHERE station_id IN ({p_placeholders}) AND observation_text IS NOT NULL AND TRIM(observation_text) <> '' "
+                        f"GROUP BY S_no",
+                        p_params
+                    )
+                    for r in cursor.fetchall():
+                        sno = str(r['S_no']).strip()
+                        if sno == '13.2':
+                            continue
+                        txt = strip_tags_and_entities(r['observation_text'])
+                        if sno and txt and sno not in db_aspects:
+                            db_aspects[sno] = txt
+                            if tbl == "verification_of_equipment_serial_numbers":
+                                sec1_map[sno] = txt
+                except Exception:
+                    pass
+
+            try:
+                cursor.execute(
+                    f"SELECT id, section_id, s_no, description FROM row_templates "
+                    f"WHERE station_id IS NULL OR station_id = '' OR station_id IN ({p_placeholders}) ORDER BY id ASC",
+                    p_params
+                )
+                for rt_row in cursor.fetchall():
+                    rt_sno = str(rt_row['s_no']).strip()
+                    rt_desc = strip_tags_and_entities(rt_row['description'])
+                    rt_sec_id = str(rt_row['section_id'] or '').strip()
+                    if rt_sno:
+                        custom_templates[rt_sno] = {'sno': rt_sno, 'obs': rt_desc, 'section_id': rt_sec_id}
+                        if rt_sno.startswith('1.') or rt_sec_id in ['2_0', '2']:
+                            sec1_map[rt_sno] = rt_desc
+            except Exception:
+                pass
+
+        for m_item in checklist_master:
+            if m_item['sno'] in db_aspects:
+                m_item['obs'] = db_aspects[m_item['sno']]
+
+        max_sec1 = 68
+        for s in sec1_map.keys():
+            p = s.split('.')
+            if len(p) > 1 and p[1].isdigit() and int(p[1]) > max_sec1:
+                max_sec1 = int(p[1])
+
+        for i in range(1, max_sec1 + 1):
+            sno = f"1.{i}"
+            obs_label = sec1_map.get(sno, db_aspects.get(sno, f"Equipment serial number verification ({sno})"))
+            checklist_master.append({
+                'sno': sno,
+                'section': '1.0_Serial Number verification',
+                'obs': obs_label
+            })
+
+        existing_sno_set = {it['sno'] for it in checklist_master}
+        for sno, obs_label in sec1_map.items():
+            if sno not in existing_sno_set:
+                checklist_master.append({
+                    'sno': sno,
+                    'section': '1.0_Serial Number verification',
+                    'obs': obs_label
+                })
+                existing_sno_set.add(sno)
+
+        for rt_sno, rt_info in custom_templates.items():
+            if rt_sno not in existing_sno_set:
+                checklist_master.append({
+                    'sno': rt_sno,
+                    'section': get_section_name_for_sno(rt_sno, rt_info['section_id']),
+                    'obs': rt_info['obs']
+                })
+                existing_sno_set.add(rt_sno)
+
+        for st, na_rules in station_body_na_rules.items():
+            for sec_num in na_rules['sec']:
+                for item in checklist_master:
+                    if item['sno'].split('.')[0] == sec_num:
+                        station_na_map[st][item['sno']] = True
+            for sub_sec in na_rules['sub']:
+                for item in checklist_master:
+                    if item['sno'].startswith(sub_sec):
+                        station_na_map[st][item['sno']] = True
+            for matched_sno in na_rules['rows']:
+                station_na_map[st][matched_sno] = True
+
+            na_count = len(station_na_map[st])
+            fallback_total = max(0, len(checklist_master) - na_count)
+            fallback_open = station_report_open_map.get(st)
+            if fallback_open is None:
+                fallback_open = station_report_open_map.get(f"__fallback_{st}", 0)
+            fallback_closed = max(0, fallback_total - fallback_open)
+            if station_report_total_map.get(st) is None:
+                station_report_total_map[st] = fallback_total
+            if station_report_closed_map.get(st) is None:
+                station_report_closed_map[st] = fallback_closed
+            if station_report_open_map.get(st) is None:
+                station_report_open_map[st] = fallback_open
+
         parsed_stations = list(station_pending_map.keys())
         valid_rows = []
         station_open_totals = {st: 0 for st in parsed_stations}
@@ -569,8 +562,11 @@ def generateSummaryReport():
         station_na_totals = {st: 0 for st in parsed_stations}
 
         closed_statuses = [
-            'matching', 'verified', 'available', 'ok', 'yes',
-            'routing done', 'fixed', 'secured', 'installed', 'done'
+            'available', 'present', 'ok', 'yes', 'routing done', 'fixed', 'secured',
+            'installed', 'connected', 'aligned', 'torquing done', 'positioning done',
+            'configured', 'welding done', 'earthing done', 'matching', 'applicable',
+            'coating done', 'applied', 'cables connected', 'metal clamps implemented',
+            'locked', 'verified', 'verified and ok', 'done'
         ]
 
         for item in checklist_master:

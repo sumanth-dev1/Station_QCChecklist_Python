@@ -42,4 +42,4 @@ If ret <> 0 Then
 End If
 
 ' 2. Open application in default browser
-WshShell.Run "http://localhost:5001/"
+WshShell.Run "http://localhost:5001/login.html"

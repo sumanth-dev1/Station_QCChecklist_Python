@@ -479,7 +479,7 @@ async function showSection(section, subsection) {
 
   const stationIdElem = document.getElementById("station-id");
   if (stationIdElem) {
-    stationIdElem.value = stationInfo.stationId || "";
+    stationIdElem.value = (stationInfo.stationId !== undefined && stationInfo.stationId !== null) ? String(stationInfo.stationId) : "";
   }
 
   const stationNameElem = document.getElementById("station-name");
@@ -544,7 +544,7 @@ async function showSection(section, subsection) {
         <form id="stationForm" action="connect" method="POST" onsubmit="event.preventDefault(); return false;">
           <table class="detail-box station-table">
             <tr>
-              <td><strong>Station ID:</strong><input type="text" id="station-id" placeholder="Enter the Station ID" value="${stationInfo ? stationInfo.stationId : ""}"></td>
+              <td><strong>Station ID:</strong><input type="text" id="station-id" placeholder="Enter the Station ID" value="${(stationInfo && stationInfo.stationId !== undefined && stationInfo.stationId !== null) ? stationInfo.stationId : ""}"></td>
               <td><strong>Station Name:</strong><input type="text" id="station-name" placeholder="Enter the Station Name" value="${stationInfo ? stationInfo.stationName : ""}"></td>
               <td><strong>Zone:</strong>
                 <select name="zone" id="zone" onchange="updateDivisionNames(); updateSectionNames();">
@@ -795,6 +795,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -863,6 +864,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -932,6 +934,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1000,6 +1003,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1067,6 +1071,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1133,6 +1138,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1200,6 +1206,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1267,6 +1274,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1335,6 +1343,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1404,6 +1413,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1474,6 +1484,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1502,7 +1513,7 @@ async function showSection(section, subsection) {
 </div>
 
           </tr>
-          <tr id="row-14" data-key="eig-1">
+          <tr id="row-1111" data-key="eig-1">
             <td class="sno">1.12</td>
            <td class="observation_text"> EI Gateway-1
            <input 
@@ -1541,6 +1552,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1605,6 +1617,7 @@ async function showSection(section, subsection) {
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1675,6 +1688,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1739,6 +1753,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1803,6 +1818,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1867,6 +1883,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1932,6 +1949,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -1997,6 +2015,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2061,6 +2080,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2126,6 +2146,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2189,6 +2210,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2254,6 +2276,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2319,6 +2342,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2384,6 +2408,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2449,6 +2474,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2513,6 +2539,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2577,6 +2604,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2641,6 +2669,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2705,6 +2734,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2767,6 +2797,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2829,6 +2860,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2891,6 +2923,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -2953,6 +2986,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3015,6 +3049,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3078,6 +3113,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3140,6 +3176,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3203,6 +3240,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3265,6 +3303,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3327,6 +3366,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3341,7 +3381,7 @@ FIU Scanner Card 1
 <div class="upload-options" id="upload-options-76576" style="display: none;">
   <button class="add-image" onclick="startCamera(76576)">Camera</button>
   <label for="file-input-76576" class="upload-label">Upload from Device</label>
-  <input type="file" id="file-input-765766255467" accept="image/*" multiple onchange="displayImages(this, 76576)">
+  <input type="file" id="file-input-76576" accept="image/*" multiple onchange="displayImages(this, 76576)">
 </div>
       <!-- Container for multiple images --> 
       <div id="image-container-76576"></div>
@@ -3389,6 +3429,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3451,6 +3492,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3514,6 +3556,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3577,6 +3620,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3640,6 +3684,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3703,6 +3748,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3766,6 +3812,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3829,6 +3876,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3892,6 +3940,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -3955,6 +4004,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4018,6 +4068,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4081,6 +4132,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4144,6 +4196,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4207,6 +4260,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4270,6 +4324,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4333,6 +4388,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4396,6 +4452,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4459,6 +4516,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4522,6 +4580,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4585,6 +4644,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4648,6 +4708,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4711,6 +4772,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4774,6 +4836,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4836,6 +4899,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4898,6 +4962,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -4960,6 +5025,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -5024,6 +5090,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -5087,6 +5154,7 @@ FIU Scanner Card 1
       <option value="Select">Select</option>
       <option value="Matching">Matching</option>
       <option value="Not Matching">Not Matching</option>
+      <option value="Manual">Manual</option>
       <option value="Verified">Verified</option>
       <option value="Not Verified">Not Verified</option>
       <option value="Not Installed">Not Installed</option>
@@ -6051,6 +6119,110 @@ Ensure mill connector shall be locked properly.</td>
   <canvas id="canvas-51110" style="display: none;"></canvas> <!-- Canvas to capture the image -->
 </div>
     </tr>
+    <tr id="row-51120">
+      <td>5.1.7</td>
+      <td class="observation_text">Twin Tower Radio Interface</td>
+      <td class="requirement_text">Verify and replace the existing Media Converter Tray-1 and EMI Filter PCBA Tray-2 with Media Converter Tray-1 and EMI Filter Tray-2, as per Dual Tower Radio Interface Drawing No. 5 53 76 0064.</td>
+      <td class="select">
+       <select class="status-dropdown" onchange="highlightSelect(this); markDataAsUnsaved();">
+                <option value="Select">Select</option>
+                <option value="Ok">Ok</option>
+                <option value="Not Ok">Not Ok</option>
+                <option value="Not Applicable">Not Applicable</option>
+                <option value="Not Verified">Not Verified</option>
+              </select>
+      </td>
+      <td class="remarks">
+        <textarea placeholder="Add comments here if Not OK..." rows="2" cols="20"></textarea><br>
+      </td>
+     <td>
+       <button class="add-image" onclick="showUploadOptions(51120)">Add Image</button>
+<div class="upload-options" id="upload-options-51120" style="display: none;">
+  <button class="add-image" onclick="startCamera(51120)">Camera</button>
+  <label for="file-input-51120" class="upload-label">Upload from Device</label>
+  <input type="file" id="file-input-51120" accept="image/*" multiple onchange="displayImages(this, 51120)">
+</div>
+      <!-- Container for multiple images -->
+      <div id="image-container-51120"></div>
+      <!-- Camera Container -->
+<div id="camera-container-51120" style="display: none;">
+  <video id="camera-51120" width="100%" height="auto" autoplay></video>
+  <button class="add-image" onclick="captureImage(51120)">Capture Image</button>
+  <button class="add-image" onclick="stopCamera(51120)">Stop Camera</button>
+  <button class="reverse-camera" onclick="switchCamera(51120)">🔄 Switch Camera</button> <!-- Reverse Camera Icon -->
+  <canvas id="canvas-51120" style="display: none;"></canvas> <!-- Canvas to capture the image -->
+</div>
+    </tr>
+    <tr id="row-51130">
+      <td>5.1.8</td>
+      <td class="observation_text">Twin Tower Radio Interface</td>
+      <td class="requirement_text">Verify Internal Wiring as per Dual Tower Radio Interface (Drawing No. 5 53 76 0064).</td>
+      <td class="select">
+       <select class="status-dropdown" onchange="highlightSelect(this); markDataAsUnsaved();">
+                <option value="Select">Select</option>
+                <option value="Ok">Ok</option>
+                <option value="Not Ok">Not Ok</option>
+                <option value="Not Applicable">Not Applicable</option>
+                <option value="Not Verified">Not Verified</option>
+                <option value="Not Connected">Not Connected</option>
+              </select>
+      </td>
+      <td class="remarks">
+        <textarea placeholder="Add comments here if Not OK..." rows="2" cols="20"></textarea><br>
+      </td>
+     <td>
+       <button class="add-image" onclick="showUploadOptions(51130)">Add Image</button>
+<div class="upload-options" id="upload-options-51130" style="display: none;">
+  <button class="add-image" onclick="startCamera(51130)">Camera</button>
+  <label for="file-input-51130" class="upload-label">Upload from Device</label>
+  <input type="file" id="file-input-51130" accept="image/*" multiple onchange="displayImages(this, 51130)">
+</div>
+      <!-- Container for multiple images -->
+      <div id="image-container-51130"></div>
+      <!-- Camera Container -->
+<div id="camera-container-51130" style="display: none;">
+  <video id="camera-51130" width="100%" height="auto" autoplay></video>
+  <button class="add-image" onclick="captureImage(51130)">Capture Image</button>
+  <button class="add-image" onclick="stopCamera(51130)">Stop Camera</button>
+  <button class="reverse-camera" onclick="switchCamera(51130)">🔄 Switch Camera</button> <!-- Reverse Camera Icon -->
+  <canvas id="canvas-51130" style="display: none;"></canvas> <!-- Canvas to capture the image -->
+</div>
+    </tr>
+    <tr id="row-51140">
+      <td>5.1.9</td>
+      <td class="observation_text">Twin Tower Radio Interface</td>
+      <td class="requirement_text">Verify external OFC connectivity from Station Termination Box-1 to Tower-1 and Station Termination Box-2 to Tower-2, as per Dual Tower Radio Interface Drawing No. 5 53 76 0064.</td>
+      <td class="select">
+       <select class="status-dropdown" onchange="highlightSelect(this); markDataAsUnsaved();">
+                <option value="Select">Select</option>
+                <option value="Ok">Ok</option>
+                <option value="Not Ok">Not Ok</option>
+                <option value="Not Applicable">Not Applicable</option>
+                <option value="Not Verified">Not Verified</option>
+                <option value="Not Connected">Not Connected</option>
+              </select>
+      </td>
+      <td class="remarks">
+        <textarea placeholder="Add comments here if Not OK..." rows="2" cols="20"></textarea><br>
+      </td>
+     <td>
+       <button class="add-image" onclick="showUploadOptions(51140)">Add Image</button>
+<div class="upload-options" id="upload-options-51140" style="display: none;">
+  <button class="add-image" onclick="startCamera(51140)">Camera</button>
+  <label for="file-input-51140" class="upload-label">Upload from Device</label>
+  <input type="file" id="file-input-51140" accept="image/*" multiple onchange="displayImages(this, 51140)">
+</div>
+      <!-- Container for multiple images -->
+      <div id="image-container-51140"></div>
+      <!-- Camera Container -->
+<div id="camera-container-51140" style="display: none;">
+  <video id="camera-51140" width="100%" height="auto" autoplay></video>
+  <button class="add-image" onclick="captureImage(51140)">Capture Image</button>
+  <button class="add-image" onclick="stopCamera(51140)">Stop Camera</button>
+  <button class="reverse-camera" onclick="switchCamera(51140)">🔄 Switch Camera</button> <!-- Reverse Camera Icon -->
+  <canvas id="canvas-51140" style="display: none;"></canvas> <!-- Canvas to capture the image -->
+</div>
+    </tr>
     <tr id="row-52">
       <td>5.2.1</td>
       <td class="observation_text">Installation</td>
@@ -6957,8 +7129,8 @@ Ensure mill connector shall be locked properly.</td>
             oemContainer.style.display = 'flex';
             const stationIdInput = document.getElementById('station-id');
             const stationId = stationIdInput ? (stationIdInput.value || stationIdInput.textContent || '').trim() : '';
-            const savedOem = (stationId ? localStorage.getItem(`oem_name_5_5_${stationId}`) : null) || localStorage.getItem('oem_name_5_5') || '';
-            if (oemSelect && savedOem) oemSelect.value = savedOem;
+            const savedOem = stationId ? (localStorage.getItem(`oem_name_5_5_${stationId}`) || '') : '';
+            if (oemSelect) oemSelect.value = savedOem;
           } else {
             oemContainer.style.display = 'none';
           }
@@ -8986,7 +9158,7 @@ async function chooseAndUploadFile(sectionId) {
       const uploadResult = await uploadResp.text();
       container.innerText = uploadResult;
 
-      // check success - adjust this check if your PHP returns different text
+      // Check upload success based on server response text
       if (uploadResp.ok && uploadResult.toLowerCase().includes("uploaded")) {
         // STEP 2: call export (many server scripts expect filename string;
         // if export expects the filename, pass the name; if it expects the file,
@@ -9092,7 +9264,12 @@ async function extractExcelTags(sectionId) {
 
 // Function to handle the logout
 function logout() {
-  window.location.href = "login.html"; // Replace with your actual login page URL
+  if (confirm("Are you sure you want to logout?")) {
+    sessionStorage.clear();
+    localStorage.clear();
+    fetch('logout', { method: 'POST' }).catch(function () {});
+    window.location.replace("login.html");
+  }
 }
 
 // Event listener for dynamic shed name update
@@ -9204,12 +9381,12 @@ async function generateReport() {
   // Remove the beforeunload listener so that it won't trigger when clicking the button.
   window.removeEventListener("beforeunload", beforeUnloadHandler);
   const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
-  const stationId = stationInfo.stationId;
+  const stationId = (stationInfo.stationId !== undefined && stationInfo.stationId !== null) ? String(stationInfo.stationId) : "";
   const division = stationInfo.division;
   const zone = stationInfo.zone;
   const sectionName = stationInfo.sectionName;
 
-  if (!stationId || !division || !zone || !sectionName) {
+  if (stationId.trim() === "" || !division || !zone || !sectionName) {
     alert("Please fill all the fields.");
     return;
   }
@@ -9383,7 +9560,7 @@ async function checkAndHighlightSections(stationId, zone, division) {
     { id: '4.0', dbId: 4, btn: 'button-4' },
     {
       id: '5.0', dbId: 5, btn: 'button-5',
-      subsections: ['4.1', '4.2', '4.3']
+      subsections: ['4.1', '4.2']
     },
     {
       id: '6.0', dbId: 6, btn: 'button-6',
@@ -9484,7 +9661,7 @@ async function checkExistingObservations(stationId, division, zone, sectionId, s
 async function saveObservation(section, subsection) {
   const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
 
-  const stationId = stationInfo.stationId || "";
+  const stationId = (stationInfo.stationId !== undefined && stationInfo.stationId !== null) ? String(stationInfo.stationId) : "";
   const stationName = stationInfo.stationName || "";
   const zone = stationInfo.zone || "";
   const division = stationInfo.division || "";
@@ -9496,7 +9673,7 @@ async function saveObservation(section, subsection) {
   if (saveBtn) saveBtn.disabled = true;
 
   // ✅ Validate Station info
-  if (!stationId || !zone || !division) {
+  if (stationId.trim() === "" || !zone || !division) {
     alert("⚠️ Please enter Station ID, Zone, and division.");
     if (saveBtn) saveBtn.disabled = false;
     return;
@@ -9726,7 +9903,7 @@ function populateStationDetails(stationDetails) {
   sessionStorage.setItem("stationDetails", JSON.stringify(stationDetails));
 
   const normalizedStationInfo = {
-    stationId: stationDetails.station_id,
+    stationId: (stationDetails.station_id !== undefined && stationDetails.station_id !== null) ? String(stationDetails.station_id) : "",
     stationName: stationDetails.station_name,
     zone: stationDetails.railway_zone || stationDetails.zone || "",
     division: stationDetails.division || stationDetails.railway_division || "",
@@ -9750,7 +9927,7 @@ function populateStationDetails(stationDetails) {
   const updateDateInput = document.getElementById("updated-date");
 
   if (stationIdInput) {
-    stationIdInput.value = normalizedStationInfo.stationId || "";
+    stationIdInput.value = (normalizedStationInfo.stationId !== undefined && normalizedStationInfo.stationId !== null) ? String(normalizedStationInfo.stationId) : "";
     console.log("🔑 stationId set to:", stationIdInput.value);
   }
 
@@ -9939,10 +10116,19 @@ function updateObservationsTable(sectionID, observations, sno) {
           if (atrInput) {
             atrInput.value = rowAtr;
             atrInput.setAttribute('data-initial', rowAtr);
+            if (rowAtr && p.observation_status === "Matching") {
+              atrInput.style.backgroundColor = "#e8f8f5";
+              atrInput.style.borderColor = "#2ecc71";
+            } else if (rowAtr && p.observation_status === "Manual") {
+              atrInput.style.backgroundColor = "#fff8e6";
+              atrInput.style.borderColor = "#e67e22";
+            }
           }
           if (statusDiv) {
-            if (rowAtr && (p.observation_status === "Matching" || p.observation_status === "Manual")) {
-              statusDiv.innerHTML = `<span style="color: ${p.observation_status === 'Matching' ? '#27ae60' : '#e67e22'}; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+            if (rowAtr && p.observation_status === "Matching") {
+              statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+            } else if (rowAtr && p.observation_status === "Manual") {
+              statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ Manual (${rowAtr})</span>`;
             } else {
               statusDiv.innerHTML = "";
             }
@@ -10090,9 +10276,14 @@ oninput="
     if (sectionID === "2_0" || sectionID === "2.0") {
       let rowAtr = (observation.atr_serial || observation.barcode_kavach_main_unit || observation.barcode || "").trim();
       let matchedStatusHtml = "";
-      if (rowAtr && (observation.observation_status === "Matching" || observation.observation_status === "Manual")) {
-        matchedStatusHtml = `<span style="color: ${observation.observation_status === 'Matching' ? '#27ae60' : '#e67e22'}; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+      if (rowAtr && observation.observation_status === "Matching") {
+        matchedStatusHtml = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+      } else if (rowAtr && observation.observation_status === "Manual") {
+        matchedStatusHtml = `<span style="color: #e67e22; font-weight: bold;">✖ Manual (${rowAtr})</span>`;
       }
+      const atrBgStyle = (rowAtr && observation.observation_status === "Matching")
+        ? "background-color: #e8f8f5; border-color: #2ecc71;"
+        : ((rowAtr && observation.observation_status === "Manual") ? "background-color: #fff8e6; border-color: #e67e22;" : "");
       atrCellContent = `
         <td class="atr-cell" style="padding: 5px 10px; vertical-align: middle;">
           <div style="display: flex; gap: 6px; align-items: center;">
@@ -10101,7 +10292,7 @@ oninput="
               class="atr-serial-input" 
               id="atr-input-${rowId}"
               placeholder="ATR Serial No" 
-              style="width: 140px; padding: 5px; font-size: 14px;" 
+              style="width: 140px; padding: 5px; font-size: 14px; ${atrBgStyle}" 
               value="${rowAtr}"
               data-initial="${rowAtr}"
               oninput="if(typeof enableUpdateButton==='function') enableUpdateButton(); if(typeof markDataAsUnsaved==='function') markDataAsUnsaved();"
@@ -10185,10 +10376,17 @@ function deleteImage(event, sectionID, s_no, imgPath) {
           imgContainer.remove();
         }
 
-        // Also update the observation object to remove this image
+        // Also update the observation objects to remove this image
         const obs = observations.find(o => o.S_no === s_no && o.section_id === sectionID);
         if (obs && obs.images) {
           obs.images = obs.images.filter(path => path !== imgPath);
+        }
+        if (window.allObservations && Array.isArray(window.allObservations)) {
+          window.allObservations.forEach(o => {
+            if (o.S_no === s_no && o.section_id === sectionID && Array.isArray(o.images)) {
+              o.images = o.images.filter(path => path !== imgPath);
+            }
+          });
         }
 
       } else {
@@ -10595,7 +10793,7 @@ async function updateObservation(section, subsection, forceUpdate = false) {
 
     // ... (gathering images) ...
     const existingPaths = [];
-    const imgContainer = document.getElementById(`image-container-${rowId}`);
+    const imgContainer = row.querySelector('div[id^="image-container-"]') || document.getElementById(`image-container-${rowId}`);
     if (imgContainer) {
       imgContainer.querySelectorAll("img").forEach(img => {
         // Skip base64 data URIs (previews of files to be uploaded)
@@ -10728,20 +10926,20 @@ function getDropdownOptions(sno, observationStatus, sectionID = null) {
   // 1. Explicitly defined options for standard rows
   // We check this first to honor specific mappings
   const specificOptions = {
-    "1.38,1.40,1.41,1.42,1.43,1.45,1.46,1.47,1.48,1.49,1.50,1.51,1.52,1.53,1.54,1.55,1.56,1.57,1.58,1.59,1.60,1.61,1.62,1.63,1.64": ["Matching", "Not Matching", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
-    "1.39,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,1.10,1.11,1.12,1.13,1.14,1.15,1.16,1.17,1.18,1.19,1.20,1.21,1.22,1.23,1.24,1.25,1.26,1.27,1.28,1.29,1.30,1.31,1.32,1.33,1.34,1.35,1.36,1.37,1.65,1.66,1.67,1.68": ["Matching", "Not Matching", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
+    "1.38,1.40,1.41,1.42,1.43,1.45,1.46,1.47,1.48,1.49,1.50,1.51,1.52,1.53,1.54,1.55,1.56,1.57,1.58,1.59,1.60,1.61,1.62,1.63,1.64": ["Matching", "Not Matching", "Manual", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
+    "1.39,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,1.10,1.11,1.12,1.13,1.14,1.15,1.16,1.17,1.18,1.19,1.20,1.21,1.22,1.23,1.24,1.25,1.26,1.27,1.28,1.29,1.30,1.31,1.32,1.33,1.34,1.35,1.36,1.37,1.65,1.66,1.67,1.68": ["Matching", "Not Matching", "Manual", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
     "3.1,2.1": ["Ok", "Not Ok", "Not Applicable"],
     "5.1.2,5.1.4,5.1.6,9.1,9.2,9.2.1,9.4": ["Ok", "Not Ok","Not Verified"],
-    "8.2,8.4,8.7,6.1.2,6.1.4,6.1.5,6.1.6,6.1.7,6.1.8,6.1.9,6.1.11,4.1.4,4.1.5,4.1.7,4.1.8,4.2.4,4.2.5,7.2,7.3,7.4,7.7,7.8,7.9,5.2.4,5.2.6,5.2.7,5.2.8,5.3.2,5.3.3,5.3.4,5.4.5,5.5.4,13.1": ["Ok", "Not Ok", "Not Applicable","Not Verified"],
+    "8.2,8.4,8.7,6.1.2,6.1.4,6.1.5,6.1.6,6.1.7,6.1.8,6.1.9,6.1.11,4.1.4,4.1.5,4.1.7,4.1.8,4.2.4,4.2.5,7.2,7.3,7.4,7.7,7.8,7.9,5.2.4,5.2.6,5.2.7,5.2.8,5.3.2,5.3.3,5.3.4,5.4.5,5.5.4,13.1,5.1.7": ["Ok", "Not Ok", "Not Applicable","Not Verified"],
     "10.1,10.3,10.4,10.5,10.6": ["Ok", "Not Ok", "Not Applicable", "Applicable", "Not Verified"],
     "5.5.1,4.1.1,4.1.2,4.2.1,5.1.1,5.1.5,5.2.1,5.2.2,5.3.1,5.4.1,5.4.6,6.1.1,6.2.1,7.1,8.1,11.2,12.1,12.2":["Ok", "Not Ok", "Not Applicable", "Not Verified","Not Installed"],
-    "5.5.2,5.5.3,4.1.3,4.1.6,4.2.2,4.2.3,5.1.3,5.2.3,5.3.5,5.4.2,5.4.3,5.4.4,6.1.3,6.1.10,7.5,7.6,8.3,8.6,10.2,5.2.5":["Ok", "Not Ok", "Not Applicable", "Not Verified","Not Connected"],
+    "5.5.2,5.5.3,4.1.3,4.1.6,4.2.2,4.2.3,5.1.3,5.2.3,5.3.5,5.4.2,5.4.3,5.4.4,6.1.3,6.1.10,7.5,7.6,8.3,8.6,10.2,5.2.5,5.1.8,5.1.9":["Ok", "Not Ok", "Not Applicable", "Not Verified","Not Connected"],
     "5.1.2":["Ok", "Not Ok", "Not Applicable", "Not Verified","Not Installed","Not Connected"],
     "5.5.5":["Available", "Not Available", "Available with Comments", "Not Verified","Not Applicable"],
     "6.2.2,7.10,8.5,9.3,11.1": ["Available", "Not Available", "Not Applicable","Not Verified"],
     "5.2.9": ["Available", "Not Available", "Not Applicable","Not Verified","Not deployed"],
     "12.3": ["Available", "Not Available", "Not Applicable"],
-    "1.44": ["Matching", "Not Matching", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
+    "1.44": ["Matching", "Not Matching", "Manual", "Verified", "Not Verified", "Not Installed", "Not Applicable"],
     "12.4": ["Ok", "Not Ok", "Not Applicable", "Not Verified","Not Installed","Not Completed"],
   };
 
@@ -10762,13 +10960,13 @@ function getDropdownOptions(sno, observationStatus, sectionID = null) {
   if (sectionID) {
     // Label 1.0 is Section "2_0"
     if (sectionID === "2_0" || sectionID === "2.0") {
-      options = ["Matching", "Not Matching", "Verified", "Not Verified", "Not Installed", "Not Applicable"];
+      options = ["Matching", "Not Matching", "Manual", "Verified", "Not Verified", "Not Installed", "Not Applicable"];
     }
   } else {
     // Fallback to S_no prefix if sectionID is not provided
     const parts = sNoStr.split('.');
     if (parts[0] === "1") {
-      options = ["Matching", "Not Matching", "Verified", "Not Verified", "Not Installed", "Not Applicable"];
+      options = ["Matching", "Not Matching", "Manual", "Verified", "Not Verified", "Not Installed", "Not Applicable"];
     }
   }
 
@@ -10783,22 +10981,7 @@ function getDropdownOptions(sno, observationStatus, sectionID = null) {
 
 
 
-function formatDescription(description) {
-  let normalized = description.trim();
-  const trailingMatch = normalized.match(/(\d+\s*)+$/);
-  if (!trailingMatch) return normalized;
-
-  const trailingNumbers = trailingMatch[0].trim().split(/\s+/);
-  const labelsText = normalized.substring(0, trailingMatch.index).trim();
-  const labels = labelsText.match(/[^:]+:/g);
-  if (!labels) return normalized;
-
-  return labels.slice(0, trailingNumbers.length)
-    .map((label, i) => label.trim() + trailingNumbers[i])
-    .join(" , ");
-}
-
-
+/* Duplicate formatDescription, onlyOneChecked, and showUploadOptions removed; single canonical definitions remain. */
 
 function showModal() {
   const modal = document.getElementById("success-modal");
@@ -10806,25 +10989,6 @@ function showModal() {
   setTimeout(() => {
     modal.style.display = "none"; // Hide modal after 3 seconds
   }, 3000);
-}
-
-// Helper function to handle input selection (only one checked)
-function onlyOneChecked(target, name) {
-  const checkboxes = document.getElementsByName(name);
-  checkboxes.forEach((checkbox) => {
-    if (checkbox !== target) checkbox.checked = false;
-  });
-}
-
-
-
-function showUploadOptions(rowId) {
-  const uploadBox = document.getElementById(`upload-options-${rowId}`);
-  if (!uploadBox) {
-    console.warn(`Upload options not found for rowId: ${rowId}`);
-    return;
-  }
-  uploadBox.style.display = uploadBox.style.display === "none" ? "block" : "none";
 }
 
 
@@ -11059,6 +11223,7 @@ async function uploadDeviceImages(rowId) {
         data.file_paths.forEach(path => {
           imagePaths.push(path);
         });
+        rowFiles.set(rowId, []); // Clear queued files after upload so they aren't duplicated on Update
       } else {
         alert("❌ Upload failed.");
         return [];
@@ -11116,13 +11281,19 @@ function addImageWithDeleteIcon(imageUrl, imageContainer, rowId) {
 
 // Optional: Function to remove image from backend observations (if needed)
 function removeImageFromObservations(rowId, imageUrl) {
-  // Implement backend deletion logic here
+  const stationIdInput = document.getElementById("station-id");
+  const stationId = stationIdInput ? stationIdInput.value.trim() : "";
+  const row = document.getElementById(`row-${rowId}`);
+  const rawSno = row ? (row.querySelector("td:first-child")?.innerText || "").split(/\s/)[0].trim() : String(rowId);
+  const relativePath = String(imageUrl || "").replace(/^.*\/uploads\//, "uploads/");
+  if (!stationId || !relativePath) return;
+
   fetch("deleteImage", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ rowId, imageUrl })
+    body: JSON.stringify({ station_id: stationId, s_no: rawSno, imgPath: relativePath })
   })
     .then(response => response.json())
     .then(data => {
@@ -11327,6 +11498,7 @@ function uploadImages(files) {
       .catch(err => {
         console.error('🚨 Upload error:', err);
         alert('Upload failed due to a network or server error.');
+        reject(err);
       });
   });
 }
@@ -11346,7 +11518,8 @@ const statusColors = {
   "Not Done": "red", "Routing Not done": "red", "Not Ok": "red", "PCCL Not Done": "red",
   "Earth not connected": "red", "Not deployed": "red", "Identification Not Done": "red",
   "Cable ties not implemented": "red", "Not Joined": "red", "Non-Compliance": "red", "No": "red",
-  "Not Available": "red", "Not Completed": "red", "Available with Comments": "red", "Not Connected": "red"
+  "Not Available": "red", "Not Completed": "red", "Available with Comments": "red", "Not Connected": "red",
+  "Manual": "orange"
 };
 
 function highlightSelect(selectElement) {
@@ -11365,11 +11538,10 @@ function highlightSelect(selectElement) {
 function saveOemSelection(val) {
   const stationIdInput = document.getElementById('station-id');
   const stationId = stationIdInput ? (stationIdInput.value || stationIdInput.textContent || '').trim() : '';
-  if (val) {
-    localStorage.setItem('oem_name_5_5', val);
-    if (stationId) {
-      localStorage.setItem(`oem_name_5_5_${stationId}`, val);
-    }
+  if (val && stationId) {
+    localStorage.setItem(`oem_name_5_5_${stationId}`, val);
+  } else if (stationId) {
+    localStorage.removeItem(`oem_name_5_5_${stationId}`);
   }
 }
 
@@ -11589,6 +11761,7 @@ function renderCustomRow(sectionId, s_no, description, templateId) {
                       <option value="Select">Select</option>
                       <option value="Matching">Matching</option>
                       <option value="Not Matching">Not Matching</option>
+                      <option value="Manual">Manual</option>
                       <option value="Verified">Verified</option>
                       <option value="Not Verified">Not Verified</option>
                       <option value="Not Installed">Not Installed</option>
@@ -11827,11 +12000,7 @@ async function loadCustomRows(sectionId) {
   }
 }
 
-/* Old delete function removed */
-
-function markDataAsUnsaved() {
-  unsavedChanges = true;
-}
+/* Old delete and duplicate markDataAsUnsaved stub removed; canonical markDataAsUnsaved is defined earlier. */
 
 
 
@@ -12170,6 +12339,13 @@ async function fetchAtrSerial(btn) {
           statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
         }
       } else {
+        if (atrInput) {
+          atrInput.value = fetchedSerial || partNoToQuery;
+          atrInput.dataset.initialValue = atrInput.value;
+          atrInput.setAttribute('data-initial', atrInput.value);
+          atrInput.style.backgroundColor = "#fff8e6";
+          atrInput.style.borderColor = "#e67e22";
+        }
         if (selectEl) {
           if ([...selectEl.options].some(o => o.value === "Manual")) {
             selectEl.value = "Manual";
@@ -12183,6 +12359,13 @@ async function fetchAtrSerial(btn) {
         }
       }
     } else {
+      if (atrInput) {
+        atrInput.value = partNoToQuery;
+        atrInput.dataset.initialValue = partNoToQuery;
+        atrInput.setAttribute('data-initial', partNoToQuery);
+        atrInput.style.backgroundColor = "#fff8e6";
+        atrInput.style.borderColor = "#e67e22";
+      }
       if (selectEl) {
         if ([...selectEl.options].some(o => o.value === "Manual")) {
           selectEl.value = "Manual";
@@ -12201,6 +12384,13 @@ async function fetchAtrSerial(btn) {
     }
   } catch (err) {
     console.error("Fetch ATR error:", err);
+    if (atrInput) {
+      atrInput.value = partNoToQuery;
+      atrInput.dataset.initialValue = partNoToQuery;
+      atrInput.setAttribute('data-initial', partNoToQuery);
+      atrInput.style.backgroundColor = "#fff8e6";
+      atrInput.style.borderColor = "#e67e22";
+    }
     if (selectEl) {
       if ([...selectEl.options].some(o => o.value === "Manual")) {
         selectEl.value = "Manual";
@@ -12329,6 +12519,13 @@ async function fetchUnitAtr(callerBtn) {
           }
         } else {
           manualCount++;
+          if (atrInput) {
+            atrInput.value = fetchedSerial || partNo;
+            atrInput.dataset.initialValue = atrInput.value;
+            atrInput.setAttribute('data-initial', atrInput.value);
+            atrInput.style.backgroundColor = "#fff8e6";
+            atrInput.style.borderColor = "#e67e22";
+          }
           if (selectEl) {
             selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
             if (typeof highlightSelect === "function") highlightSelect(selectEl);
@@ -12339,6 +12536,13 @@ async function fetchUnitAtr(callerBtn) {
         }
       } else {
         manualCount++;
+        if (atrInput) {
+          atrInput.value = partNo;
+          atrInput.dataset.initialValue = partNo;
+          atrInput.setAttribute('data-initial', partNo);
+          atrInput.style.backgroundColor = "#fff8e6";
+          atrInput.style.borderColor = "#e67e22";
+        }
         if (selectEl) {
           selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
           if (typeof highlightSelect === "function") highlightSelect(selectEl);
@@ -12354,6 +12558,13 @@ async function fetchUnitAtr(callerBtn) {
     } catch (err) {
       console.error("Fetch unit ATR error:", err);
       manualCount++;
+      if (atrInput) {
+        atrInput.value = partNo;
+        atrInput.dataset.initialValue = partNo;
+        atrInput.setAttribute('data-initial', partNo);
+        atrInput.style.backgroundColor = "#fff8e6";
+        atrInput.style.borderColor = "#e67e22";
+      }
       if (selectEl) {
         selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
         if (typeof highlightSelect === "function") highlightSelect(selectEl);

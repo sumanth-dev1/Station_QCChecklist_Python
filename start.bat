@@ -12,8 +12,8 @@ curl.exe -s -m 2 http://localhost:5001/health >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo.
     echo Station QC server is ALREADY running on http://localhost:5001/
-    echo Opening application in your browser...
-    start http://localhost:5001/
+    echo Opening login page in your browser...
+    start http://localhost:5001/login.html
     ping 127.0.0.1 -n 3 >nul
     exit /b 0
 )
@@ -72,8 +72,8 @@ curl.exe -s -m 2 http://localhost:5001/health >nul 2>&1
 if !ERRORLEVEL! equ 0 (
     echo.
     echo Server is ready! Connected in !attempts! seconds.
-    echo Opening application at: http://localhost:5001/
-    start http://localhost:5001/
+    echo Opening login page at: http://localhost:5001/login.html
+    start http://localhost:5001/login.html
     ping 127.0.0.1 -n 3 >nul
     exit /b 0
 )
@@ -86,6 +86,6 @@ if !attempts! lss 15 (
 echo.
 echo [WARNING] Server took longer than 15 seconds to respond.
 echo Please check the Station QC Waitress Server window for details.
-echo Opening browser anyway...
-start http://localhost:5001/
+echo Opening browser at login page anyway...
+start http://localhost:5001/login.html
 pause

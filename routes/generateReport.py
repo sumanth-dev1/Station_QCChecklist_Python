@@ -75,9 +75,18 @@ def generateReport():
         if not station_details:
             return jsonify({'success': False, 'message': 'Station details not found.'}), 404
 
+        resolved_station_id = str(station_details['station_id']) if station_details.get('station_id') is not None else station_id
+        station_details['station_id'] = resolved_station_id
+        for date_col in ('initial_date', 'updated_date'):
+            val = station_details.get(date_col)
+            if hasattr(val, 'strftime'):
+                station_details[date_col] = val.strftime('%Y-%m-%d')
+            elif val is not None:
+                station_details[date_col] = str(val)
+
         # Pre-fetch all images for this station
         images_map = {}
-        cursor.execute("SELECT s_no, entity_type, image_path FROM images WHERE station_id = %s", (station_id,))
+        cursor.execute("SELECT s_no, entity_type, image_path FROM images WHERE station_id = %s", (resolved_station_id,))
         for img in cursor.fetchall():
             ent = img['entity_type']
             sno = img['s_no']
@@ -115,7 +124,7 @@ def generateReport():
             sql = f"SELECT S_no, observation_text, requirement_text, remarks, observation_status, '{sec_id}' as section_id {extra_col} FROM {table_name} WHERE station_id = %s"
 
             try:
-                cursor.execute(sql, (station_id,))
+                cursor.execute(sql, (resolved_station_id,))
                 table_obs = cursor.fetchall()
 
                 for obs in table_obs:

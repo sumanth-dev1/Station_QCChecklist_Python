@@ -1,6 +1,6 @@
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-import json, html
+import json
 from flask import Blueprint, request, jsonify
 from db import get_connection
 
@@ -29,12 +29,12 @@ def section11_0():
         cursor = conn.cursor(dictionary=True, buffered=True)
 
         for obs in observations:
-            s_no = html.escape(str(obs.get('S_no') or obs.get('sno') or ''))
+            s_no = str(obs.get('S_no') or obs.get('sno') or '')
             obs_text = str(obs.get('observation_text') or '')
             req_text = str(obs.get('requirement_text') or '')
-            remarks = html.escape(str(obs.get('remarks') or ''))
-            status = html.escape(str(obs.get('observation_status') or obs.get('status') or ''))
-            barcode = html.escape(str(obs.get('barcode_kavach_main_unit') or obs.get('barcode') or ''))
+            remarks = str(obs.get('remarks') or '')
+            status = str(obs.get('observation_status') or obs.get('status') or '')
+            barcode = str(obs.get('barcode_kavach_main_unit') or obs.get('barcode') or '')
 
             # Check if row exists
             cursor.execute('SELECT id FROM smocip WHERE station_id = %s AND S_no = %s', (station_id, s_no))

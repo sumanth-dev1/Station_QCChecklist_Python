@@ -34,14 +34,20 @@ def create_user():
         conn = None
         try:
             conn = get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(buffered=True)
+            cursor.execute("SELECT id FROM loginpage WHERE username = %s", (username,))
+            if cursor.fetchone():
+                cursor.close()
+                return "<h3>Username already exists.</h3><p><a href='create_user.html'>Go back</a></p>"
             cursor.execute(
-                "INSERT INTO loginpage (employee_name, phone_number, username, password) VALUES (%s, %s, %s, %s)",
+                "INSERT INTO loginpage (employee_name, phone_number, username, password, role) VALUES (%s, %s, %s, %s, 'user')",
                 (employee_name, phone_number, username, password)
             )
             cursor.close()
-            conn.close()
             return "<h3>Account created successfully!</h3><p><a href='login.html'>Click here to login</a></p>"
         except Exception as e:
             return f"Error: {e}"
+        finally:
+            if conn and conn.is_connected():
+                conn.close()
     return ""

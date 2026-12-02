@@ -86,18 +86,36 @@ def fetch_observations():
                 # Log and continue if a specific table errors
                 continue
 
-        # Count custom rows from row_templates
+        # Count custom rows for this station + global templates from row_templates
         custom_count = 0
         try:
-            cursor.execute("SELECT COUNT(*) as cnt FROM row_templates")
+            cursor.execute(
+                "SELECT COUNT(*) as cnt FROM row_templates WHERE station_id IS NULL OR station_id = '' OR station_id = %s",
+                (station_id,)
+            )
             c_row = cursor.fetchone()
             if c_row:
                 custom_count = int(c_row['cnt'])
         except Exception:
             pass
 
-        # Filter out removed rows (like 13.2) and sort numerically
-        observations = [obs for obs in observations if obs['S_no'] != '13.2']
+        # Filter out removed rows (like 13.2), deduplicate by S_no (preferring non-'Select' status), and sort numerically
+        dedup_map = {}
+        for obs in observations:
+            sno = obs['S_no']
+            if sno == '13.2':
+                continue
+            existing = dedup_map.get(sno)
+            if not existing:
+                dedup_map[sno] = obs
+            else:
+                new_st = (obs.get('observation_status') or '').strip()
+                old_st = (existing.get('observation_status') or '').strip()
+                if old_st in ('', 'Select') and new_st not in ('', 'Select'):
+                    dedup_map[sno] = obs
+                elif (obs.get('updated_at') or '') > (existing.get('updated_at') or '') and not (new_st in ('', 'Select') and old_st not in ('', 'Select')):
+                    dedup_map[sno] = obs
+        observations = list(dedup_map.values())
         observations.sort(key=sort_sno_key)
 
         if observations:

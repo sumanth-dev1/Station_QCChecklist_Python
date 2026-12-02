@@ -8,10 +8,11 @@ update_bp = Blueprint('update', __name__)
 @update_bp.route('/update', methods=['POST'])
 def update():
     data = request.get_json(silent=True) or {}
-    station_id = data.get('station_id')
+    raw_station_id = data.get('station_id')
+    station_id = str(raw_station_id).strip() if raw_station_id is not None else ""
     rows = data.get('rows')
 
-    if station_id is None or rows is None:
+    if station_id == "" or rows is None:
         return Response("error: missing data", mimetype="text/plain")
 
     conn = None

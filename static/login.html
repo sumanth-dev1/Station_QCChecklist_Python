@@ -113,6 +113,13 @@
   </div>
 
   <script>
+    // Clear any previous credentials upon landing on login page
+    sessionStorage.clear();
+    localStorage.removeItem("user_id");
+    localStorage.removeItem("username");
+    localStorage.removeItem("employee_name");
+    localStorage.removeItem("role");
+
     document.getElementById('loginForm').addEventListener('submit', async function (event) {
       event.preventDefault();
 
@@ -141,7 +148,7 @@
             localStorage.setItem("role", data.role);
           }
 
-          window.location.href = "index.html";
+          window.location.replace("index.html");
         } else {
           alert(data.message);
         }

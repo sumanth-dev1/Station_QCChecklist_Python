@@ -2,9 +2,9 @@ import sys, os
 
 # If launched under pythonw.exe, redirect stdout and stderr to avoid NoneType errors
 if sys.stdout is None:
-    sys.stdout = open(os.path.join(os.path.dirname(__file__), "server.log"), "a", encoding="utf-8")
+    sys.stdout = open(os.path.join(os.path.dirname(__file__), "server.log"), "a", encoding="utf-8", buffering=1)
 if sys.stderr is None:
-    sys.stderr = open(os.path.join(os.path.dirname(__file__), "server_err.log"), "a", encoding="utf-8")
+    sys.stderr = open(os.path.join(os.path.dirname(__file__), "server_err.log"), "a", encoding="utf-8", buffering=1)
 
 import config
 from waitress import serve

@@ -55,13 +55,16 @@ VIEW_USERS_HTML = """<!DOCTYPE html>
 
 @view_users_bp.route('/view_users', methods=['GET', 'POST'])
 def view_users():
+    conn = None
     try:
         conn = get_connection()
         cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT id, employee_name, phone_number, username FROM loginpage")
         users = cursor.fetchall()
         cursor.close()
-        conn.close()
         return render_template_string(VIEW_USERS_HTML, users=users)
     except Exception as e:
         return f"Error: {e}"
+    finally:
+        if conn and conn.is_connected():
+            conn.close()

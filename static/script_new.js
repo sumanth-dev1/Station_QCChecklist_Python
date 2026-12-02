@@ -6033,7 +6033,7 @@ function chooseAndUploadFile() {
     };
 }
 
-// Upload Excel to server (PHP handles saving)
+// Upload Excel to server (backend handles saving)
 function uploadSupportingFile7() {
     let fileInput = document.getElementById("supporting-file-11_0");
     let file = fileInput.files[0];

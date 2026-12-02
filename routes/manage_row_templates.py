@@ -44,17 +44,20 @@ def manage_row_templates():
 
             if station_id:
                 # Fetch global templates (station_id IS NULL) PLUS custom rows added for this specific station
+                # Order by s_no numerically (e.g. 1.1, 1.2, ... 1.68, 1.69) not by insert id
                 cursor.execute("""
                     SELECT * FROM row_templates 
                     WHERE section_id = %s 
                       AND (station_id IS NULL OR station_id = '' OR station_id = %s)
-                    ORDER BY id ASC
+                    ORDER BY CAST(SUBSTRING_INDEX(s_no, '.', 1) AS UNSIGNED) ASC,
+                             CAST(SUBSTRING_INDEX(s_no, '.', -1) AS UNSIGNED) ASC
                 """, (section_id, station_id))
             else:
                 cursor.execute("""
                     SELECT * FROM row_templates 
                     WHERE section_id = %s AND (station_id IS NULL OR station_id = '')
-                    ORDER BY id ASC
+                    ORDER BY CAST(SUBSTRING_INDEX(s_no, '.', 1) AS UNSIGNED) ASC,
+                             CAST(SUBSTRING_INDEX(s_no, '.', -1) AS UNSIGNED) ASC
                 """, (section_id,))
                 
             rows = cursor.fetchall()
@@ -82,9 +85,10 @@ def manage_row_templates():
             station_id = (request.form.get('station_id') or '').strip()
             
             if station_id:
-                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND (station_id = %s OR station_id IS NULL)", (section_id, s_no, station_id))
+                # ONLY delete station-specific rows - never delete global templates (station_id IS NULL)
+                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND station_id = %s", (section_id, s_no, station_id))
             else:
-                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s", (section_id, s_no))
+                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND (station_id IS NULL OR station_id = '')", (section_id, s_no))
             return jsonify({"success": True, "message": "Row template deleted successfully."})
 
         return jsonify({"success": False, "message": f"Unknown action: {action}"})

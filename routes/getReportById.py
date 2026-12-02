@@ -37,7 +37,7 @@ def getReportById():
             return jsonify({'success': False, 'message': f'No station details found for: {station_id_raw}'})
 
         transformed = {
-            'stationId': row['station_id'],
+            'stationId': str(row['station_id']) if row['station_id'] is not None else '',
             'stationName': row['station_name'],
             'zone': row['railway_zone'],
             'division': row['division'],

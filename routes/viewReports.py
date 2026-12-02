@@ -51,7 +51,8 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
         background-color: #fff;
         padding: 25px;
         border-radius: 8px;
-        width: 400px;
+        width: 440px;
+        max-width: 92vw;
         box-shadow: 0 5px 15px rgba(0,0,0,0.3);
     }
     .wfms-modal-header {
@@ -150,7 +151,7 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
                         <a href="uploads/reports/{{ report.file_name }}" class="btn view-btn" target="_blank">View</a>
                         <a href="create.html?station_id={{ report.station_id }}" class="btn edit-btn">Edit</a>
                         <a href="uploads/reports/{{ report.file_name }}" download class="btn download-btn">Download</a>
-                        <button class="btn upload-btn" onclick="openWFMSLogin(event, '{{ report.id }}', '{{ report.station_id }}', '{{ report.file_name }}')">Push to WFMS</button>
+                        <button class="btn upload-btn" data-report-id="{{ report.id }}" data-station-id="{{ report.station_id }}" data-file-name="{{ report.file_name }}" onclick="openWFMSLogin(event)">Push to WFMS</button>
                     </td>
                 </tr>
             {% endfor %}
@@ -171,7 +172,7 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
         </div>
         <div class="wfms-form-group">
             <label>Password</label>
-            <input type="password" id="wfms_pass" placeholder="WFMS Password">
+            <input type="password" id="wfms_pass" placeholder="WFMS Password" onkeydown="if (event.key === 'Enter') doWFMSLogin();">
         </div>
         <div id="login_error" style="color:red; font-size:0.9rem; margin-bottom:10px; display:none;"></div>
         <div class="wfms-btn-row">
@@ -192,8 +193,9 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
                 <option value="">Loading assignments...</option>
             </select>
         </div>
-        <div id="station_error" style="color:red; font-size:0.9rem; margin-bottom:10px; display:none;"></div>
+        <div id="station_error" style="color:red; font-size:0.9rem; margin-bottom:10px; display:none; line-height:1.4;"></div>
         <div class="wfms-btn-row">
+            <button class="btn back-btn" style="margin-right:auto;" onclick="switchWFMSAccount()">Switch Account</button>
             <button class="btn back-btn" onclick="closeWFMSModal('wfmsStationModal')">Cancel</button>
             <button class="btn upload-btn" id="pushBtn" onclick="doFinalPush()">Push Report</button>
         </div>
@@ -216,11 +218,14 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
     const tr = btn ? btn.closest('tr') : null;
     currentReportId = reportId || (btn ? btn.getAttribute('data-report-id') : '');
     currentStationId = stationId || (btn ? btn.getAttribute('data-station-id') : '');
-    currentFileName = fileName || (tr ? tr.cells[0]?.textContent?.trim() : '');
+    currentFileName = fileName || (btn ? btn.getAttribute('data-file-name') : '') || (tr ? tr.cells[0]?.textContent?.trim() : '');
 
     if (wfmsToken && assignedActivities && assignedActivities.length > 0) {
         openStationSelection();
     } else {
+        const loginErr = document.getElementById('login_error');
+        loginErr.style.display = 'none';
+        loginErr.textContent = '';
         document.getElementById('wfmsLoginModal').style.display = 'flex';
     }
   }
@@ -229,8 +234,20 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
     document.getElementById(id).style.display = 'none';
   }
 
+  function switchWFMSAccount() {
+    wfmsToken = null;
+    assignedActivities = [];
+    closeWFMSModal('wfmsStationModal');
+    const loginErr = document.getElementById('login_error');
+    loginErr.style.display = 'none';
+    loginErr.textContent = '';
+    document.getElementById('wfms_pass').value = '';
+    document.getElementById('wfmsLoginModal').style.display = 'flex';
+    document.getElementById('wfms_user').focus();
+  }
+
   async function doWFMSLogin() {
-    const user = document.getElementById('wfms_user').value;
+    const user = document.getElementById('wfms_user').value.trim();
     const pass = document.getElementById('wfms_pass').value;
     const errorDiv = document.getElementById('login_error');
     const btn = document.getElementById('loginBtn');
@@ -253,7 +270,7 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
         });
         const result = await response.json();
 
-        if (result.status) {
+        if (result.status && result.data && result.data.token) {
             wfmsToken = result.data.token;
             closeWFMSModal('wfmsLoginModal');
             openStationSelection();
@@ -273,81 +290,159 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
   async function openStationSelection() {
     document.getElementById('wfmsStationModal').style.display = 'flex';
     const select = document.getElementById('wfms_station_select');
-    select.innerHTML = '<option value="">Loading assignments...</option>';
+    const errorDiv = document.getElementById('station_error');
+    const pushBtn = document.getElementById('pushBtn');
+
+    errorDiv.style.display = 'none';
+    errorDiv.textContent = '';
+    pushBtn.disabled = false;
+    pushBtn.textContent = 'Push Report';
+    select.innerHTML = '<option value="">Fetching your assigned stations...</option>';
 
     try {
+        // Fetch user's assigned activities directly from WFMS proxy
         const response = await fetch('wfms_proxy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=get_all_stations&token=${encodeURIComponent(wfmsToken)}`
+            body: `action=get_assignments&token=${encodeURIComponent(wfmsToken)}`
         });
         const result = await response.json();
 
-        if (result.status && Array.isArray(result.data)) {
-            assignedActivities = result.data;
-            const stationMap = new Map();
+        const rawList = (result && result.status && result.data)
+            ? (Array.isArray(result.data.data) ? result.data.data : (Array.isArray(result.data) ? result.data : null))
+            : null;
 
-            result.data.forEach(act => {
-                const actName = act.name || '';
-                if (actName.toLowerCase().includes('wayside qa audit')) {
-                    const stObj = act.station || act.stationId;
-                    if (stObj) {
-                        const sId = stObj._id || stObj.id || (typeof stObj === 'string' ? stObj : null);
-                        const sName = stObj.name || stObj.stationName || stObj.station_name || (typeof stObj === 'string' ? stObj : 'Unknown Station');
-                        if (sId && !stationMap.has(sId)) {
-                            stationMap.set(sId, sName);
-                        }
-                    }
+        if (response.ok && result.status && Array.isArray(rawList)) {
+            assignedActivities = rawList;
+
+            // Extract unique stations from the assigned activities
+            const stationsMap = new Map();
+            assignedActivities.forEach(act => {
+                if (!act || typeof act !== 'object') return;
+                const stObj = act.station || act.stationId; // Fallback for different API structures
+                if (stObj && typeof stObj === 'object' && (stObj._id || stObj.id)) {
+                    const id = String(stObj._id || stObj.id);
+                    const name = String(stObj.name || stObj.stationName || stObj.station_name || "Unnamed Station");
+                    stationsMap.set(id, {
+                        id: id,
+                        name: name,
+                        code: stObj.code ? String(stObj.code) : ''
+                    });
+                } else if (typeof stObj === 'string' && stObj.trim()) {
+                    const id = stObj.trim();
+                    const name = String(act.stationName || act.station_name || id);
+                    stationsMap.set(id, {
+                        id: id,
+                        name: name,
+                        code: ''
+                    });
                 }
             });
 
-            if (stationMap.size === 0) {
-                select.innerHTML = '<option value="">No "Wayside QA Audit" assignments found for your account.</option>';
-                return;
+            if (stationsMap.size === 0) {
+                select.innerHTML = '<option value="">No active assignments found for you.</option>';
+                errorDiv.textContent = 'No active assignments found for this WFMS account. Click Switch Account to try another WFMS login.';
+                errorDiv.style.display = 'block';
+            } else {
+                select.innerHTML = '<option value="">-- Choose Assigned Station --</option>';
+                stationsMap.forEach((st) => {
+                    const opt = document.createElement('option');
+                    opt.value = st.id;
+                    const codeSuffix = st.code ? "(" + st.code + ")" : "";
+                    opt.textContent = (st.code && st.name.includes(codeSuffix)) ? st.name : (st.name + (codeSuffix ? " " + codeSuffix : ""));
+                    opt.setAttribute('data-station-name', st.name);
+                    select.appendChild(opt);
+                });
             }
-
-            select.innerHTML = '<option value="">-- Choose Assigned Station --</option>';
-            stationMap.forEach((name, id) => {
-                const opt = document.createElement('option');
-                opt.value = id;
-                opt.textContent = name;
-                opt.setAttribute('data-station-name', name);
-                select.appendChild(opt);
-            });
         } else {
-            select.innerHTML = '<option value="">Failed to load stations.</option>';
+            wfmsToken = null;
+            assignedActivities = [];
+            select.innerHTML = '<option value="">Error loading your assignments.</option>';
+            errorDiv.textContent = (result && result.message) ? result.message : 'WFMS session expired or failed to load assignments. Click Switch Account to log in again.';
+            errorDiv.style.display = 'block';
         }
     } catch (e) {
         select.innerHTML = '<option value="">Connection error.</option>';
+        errorDiv.textContent = 'Error connecting to WFMS proxy: ' + (e && e.message ? e.message : e);
+        errorDiv.style.display = 'block';
     }
   }
 
   async function doFinalPush() {
-    const wfmsStationId = document.getElementById('wfms_station_select').value;
+    const select = document.getElementById('wfms_station_select');
+    const wfmsStationId = select.value;
     const errorDiv = document.getElementById('station_error');
     const btn = document.getElementById('pushBtn');
 
     errorDiv.style.display = 'none';
 
+    if (!wfmsToken) {
+        errorDiv.innerText = "Session expired. Please log in to WFMS again.";
+        errorDiv.style.display = 'block';
+        setTimeout(() => {
+            closeWFMSModal('wfmsStationModal');
+            document.getElementById('wfmsLoginModal').style.display = 'flex';
+        }, 1200);
+        return;
+    }
+
     if (!wfmsStationId) {
-        errorDiv.innerText = "Please select a valid station.";
+        errorDiv.innerText = "Please select a valid station from the dropdown.";
         errorDiv.style.display = 'block';
         return;
     }
 
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loader"></span> Uploading...';
-
     try {
+        // Verify if "Wayside QA Audit" task exists for the selected station
         const targetActivity = assignedActivities.find(act => {
+            if (!act || typeof act !== 'object') return false;
             const stObj = act.station || act.stationId;
-            const stId = stObj ? (stObj._id || stObj.id || stObj) : null;
-            return stId === wfmsStationId;
+            const stId = stObj ? String(stObj._id || stObj.id || stObj) : null;
+            const actName = String(act.name || act.activityName || act.activity_name || '');
+            return stId === String(wfmsStationId) && actName.toLowerCase().includes('wayside qa audit');
         });
 
-        const select = document.getElementById('wfms_station_select');
+        if (!targetActivity) {
+            errorDiv.innerText = "Access Denied: The 'Wayside QA Audit' task for this station is NOT assigned to you in WFMS.";
+            errorDiv.style.display = 'block';
+            btn.disabled = false;
+            btn.innerText = "Push Report";
+            return;
+        }
+
         const selectedOpt = select.options[select.selectedIndex];
-        const stationName = selectedOpt ? selectedOpt.getAttribute('data-station-name') : '';
+        let stationName = selectedOpt ? (selectedOpt.getAttribute('data-station-name') || '') : '';
+
+        if (!stationName) {
+            const stObj = targetActivity ? (targetActivity.station || targetActivity.stationId) : null;
+            if (typeof stObj === 'string') {
+                stationName = stObj;
+            } else if (stObj && typeof stObj === 'object') {
+                stationName = stObj.name || stObj.stationName || stObj.station_name || '';
+            }
+        }
+
+        if (!stationName && selectedOpt) {
+            const optLabel = selectedOpt.text || selectedOpt.textContent || '';
+            const txt = optLabel.split('(')[0].trim();
+            if (txt && !txt.startsWith('--')) {
+                stationName = txt;
+            }
+        }
+
+        if (!stationName || stationName.startsWith('--')) {
+            errorDiv.innerText = "Please select a valid station from the dropdown list.";
+            errorDiv.style.display = 'block';
+            return;
+        }
+
+        // 2. Access verified, proceed to upload
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span> Uploading...';
+
+        const outputDocs = Array.isArray(targetActivity.outputDocs) ? targetActivity.outputDocs : [];
+        const targetDoc = outputDocs.find(d => d && d.name === 'Wayside QA Audit Report') || outputDocs[0];
+        const docId = targetDoc ? String(targetDoc._id || targetDoc.id || '') : '';
 
         const formData = new FormData();
         formData.append('reportId', currentReportId || '');
@@ -355,13 +450,21 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
         formData.append('fileName', currentFileName || '');
         formData.append('wfms_token', wfmsToken || '');
         formData.append('wfms_station_name', stationName);
-        formData.append('activityId', targetActivity ? targetActivity._id : '');
+        formData.append('activityId', String(targetActivity._id || targetActivity.id || ''));
+        formData.append('docId', docId);
 
         const uploadResponse = await fetch('upload_to_wfms', {
             method: 'POST',
             body: formData
         });
-        const uploadResult = await uploadResponse.json();
+        const resText = await uploadResponse.text();
+        let uploadResult;
+        try {
+            uploadResult = JSON.parse(resText);
+        } catch (jsonErr) {
+            const cleanErr = resText.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+            throw new Error(cleanErr || "Invalid response received from server.");
+        }
 
         if (uploadResult.success) {
             alert("Success: " + uploadResult.message);

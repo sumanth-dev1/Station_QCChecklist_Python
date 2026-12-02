@@ -5,6 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dynamic QA Form</title>
+  <script>
+    // Authentication Guard: Ensure user is logged in
+    (function () {
+      const userId = localStorage.getItem("user_id");
+      if (!userId) {
+        window.location.replace("login.html");
+      }
+    })();
+  </script>
   <link rel="stylesheet" type="text/css" href="style.css">
   <!-- 3rd‑party libraries (all local) -->
   <script src="libs/jquery-3.6.0.min.js"></script>
@@ -15,7 +24,7 @@
   <script src="libs/pdf.min.js"></script>
 
   <!-- your application logic -->
-  <script src="script.js?v=atr_2.0" defer></script>
+  <script src="script.js?v=20261201_2" defer></script>
   <style>
     footer {
       position: fixed;
@@ -120,52 +129,11 @@
 
   <script>
     window.addEventListener('load', function () {
-      // Clear all relevant stored data to ensure a fresh page each time.
-
-      // Optionally, clear all of sessionStorage (caution: if you have other data you want to keep)
-      // sessionStorage.clear();
-      // Also clear localStorage if you use it:
-      // localStorage.removeItem("selectedStationId");
-      // localStorage.removeItem("stationDetails");
-
-      // Read the URL hash to determine which section to show (e.g., "#0.0")
-      const hash = window.location.hash;
-      if (hash) {
-        const sectionId = hash.substring(1);  // removes the '#' character
-        if (typeof showSection === 'function') {
-          showSection(sectionId);
-        } else {
-          console.log("showSection function is not defined. Default section:", sectionId);
-        }
-      }
-    });
-  </script>
-
-
-  <!-- Your additional scripts (for handling station info fetching, etc.) -->
-  <!--
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      function checkingValues(){
-    const stationInfo=JSON.parse(sessionStorage.getItem("stationInfo"));
-    if(!stationInfo){
-      console.log("Not Working");
-    }else{
-      if(document.getElementById("station-name").value===""){
-        console.log("Whast Happening");
-      }
-    }
-  }
-   checkingValues();
-    });
-</script>-->
-  <script>
-    window.addEventListener('load', function () {
-      // Only clear fields if no station info exists in sessionStorage
       const stationInfo = sessionStorage.getItem("stationInfo");
+      const urlParams = new URLSearchParams(window.location.search);
+      const stationIdParam = urlParams.get("station_id");
 
-      if (!stationInfo) {
-        // Clear form fields explicitly only if no station info exists
+      if (!stationInfo && !stationIdParam) {
         const fieldIds = ["station-id", "station-name", "zone", "division", "section-name", "initial-date", "updated-date"];
         fieldIds.forEach(id => {
           const element = document.getElementById(id);
@@ -175,18 +143,13 @@
         });
       }
 
-      // Check the URL hash to show the default section if present.
-      const hash = window.location.hash; // e.g., "#0.0"
-      if (hash) {
-        const sectionId = hash.substring(1);  // removes the '#' character
-        if (typeof showSection === 'function') {
-          showSection(sectionId);
-        } else {
-          console.log("showSection function is not defined. Default section:", sectionId);
-        }
+      // Show URL hash section (e.g. "#0.0"), or default to "0.0" when opening a report via ?station_id=
+      const hash = window.location.hash;
+      const sectionId = hash ? hash.substring(1) : (stationIdParam ? "0.0" : "");
+      if (sectionId && typeof showSection === 'function') {
+        showSection(sectionId);
       }
     });
-
   </script>
 
 
@@ -243,47 +206,12 @@
   <!-- Additional scripts (for station info handling, etc.) -->
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-
       const urlParams = new URLSearchParams(window.location.search);
       const stationId = urlParams.get("station_id");
       if (stationId) {
-        localStorage.setItem("selectedStationId", stationId);
-        fetch(`getReportById?station_id=${stationId}`)
-          .then(response => response.json())
-          .then(data => {
-            if (data.success) {
-              const stationInfo = data.data.stationDetails;
-              if (stationInfo) {
-                localStorage.setItem("stationDetails", JSON.stringify(stationInfo));
-
-                const stationIdElem = document.getElementById("station-id");
-                if (stationIdElem) stationIdElem.value = stationInfo.stationID || "";
-
-                const stationNameElem = document.getElementById("station-name");
-                if (stationNameElem) stationNameElem.value = stationInfo.stationName || "";
-
-                const zoneElem = document.getElementById("zone");
-                if (zoneElem) zoneElem.value = stationInfo.zone || "";
-
-                const divisionElem = document.getElementById("division");
-                if (divisionElem) divisionElem.value = stationInfo.division || "";
-
-                const sectionNameElem = document.getElementById("section-name");
-                if (sectionNameElem) sectionNameElem.value = stationInfo.sectionName || "";
-
-                const initialDateElem = document.getElementById("initial-date");
-                if (initialDateElem) initialDateElem.value = stationInfo.initialDate || "";
-
-                const updateDateElem = document.getElementById("updated-date");
-                if (updateDateElem) updateDateElem.value = stationInfo.updateDate || "";
-              }
-            }
-
-            else {
-              console.error("Error Fetching report Details:", data.message);
-            }
-          })
-          .catch(error => console.error("Fetch error:", error));
+        // Clear any stale stationDetails cache in localStorage so previous reports never bleed into this one
+        localStorage.removeItem("stationDetails");
+        sessionStorage.setItem("selectedStationId", stationId);
       }
     });
   </script>

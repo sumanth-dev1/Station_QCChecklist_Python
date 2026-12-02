@@ -1,7 +1,7 @@
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
-from flask import Flask, jsonify, send_from_directory, session
+from flask import Flask, jsonify, send_from_directory, session, redirect
 from mysql.connector import Error as MySQLError
 
 import config
@@ -106,9 +106,11 @@ def test_db():
         }), 500
 
 # Static and uploaded files serving
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 @app.route("/uploads/<path:filename>")
 def serve_uploads(filename):
-    uploads_dir = os.path.abspath("uploads")
+    uploads_dir = os.path.join(BASE_DIR, "uploads")
     target_file = os.path.join(uploads_dir, filename)
     if os.path.exists(target_file) and os.path.isfile(target_file):
         return send_from_directory(uploads_dir, filename)
@@ -127,7 +129,7 @@ def serve_uploads(filename):
 
 @app.route("/")
 def serve_root():
-    return send_from_directory(os.path.abspath("static"), "index.html")
+    return redirect("/login.html")
 
 @app.route("/<path:path>")
 def serve_static(path):
@@ -136,9 +138,9 @@ def serve_static(path):
 
     # Check uploads
     if path.startswith("uploads/"):
-        return send_from_directory(os.path.abspath("."), path)
+        return send_from_directory(BASE_DIR, path)
 
-    static_dir = os.path.abspath("static")
+    static_dir = os.path.join(BASE_DIR, "static")
     target_file = os.path.join(static_dir, path)
 
     if os.path.exists(target_file) and os.path.isfile(target_file):

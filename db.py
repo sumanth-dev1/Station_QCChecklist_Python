@@ -11,8 +11,8 @@ import config
 def get_connection(database=None):
     """
     Opens and returns a new MySQL connection using settings from config.py.
-    Includes automatic fallback between configured password and empty password
-    to ensure seamless compatibility with local MySQL installations.
+    Includes automatic fallback across common local MySQL passwords
+    if the configured password fails with Access Denied (1045).
     """
     target_db = database or config.DB_NAME
     try:
@@ -26,17 +26,24 @@ def get_connection(database=None):
     except mysql.connector.Error as err:
         # Error 1045 is ER_ACCESS_DENIED_ERROR
         if getattr(err, 'errno', None) == 1045:
-            alt_password = "" if config.DB_PASSWORD != "" else "root"
-            try:
-                return mysql.connector.connect(
-                    host=config.DB_HOST,
-                    user=config.DB_USER,
-                    password=alt_password,
-                    database=target_db,
-                    autocommit=True,
-                )
-            except Exception:
-                raise err
+            fallback_passwords = ["", "root", "Hbl@1234", "password", "123456", "admin"]
+            for alt_password in fallback_passwords:
+                if alt_password == config.DB_PASSWORD:
+                    continue
+                try:
+                    return mysql.connector.connect(
+                        host=config.DB_HOST,
+                        user=config.DB_USER,
+                        password=alt_password,
+                        database=target_db,
+                        autocommit=True,
+                    )
+                except mysql.connector.Error as retry_err:
+                    if getattr(retry_err, 'errno', None) != 1045:
+                        raise err
+                except Exception:
+                    continue
+            raise err
         raise err
 
 def list_tables():

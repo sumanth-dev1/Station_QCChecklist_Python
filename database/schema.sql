@@ -1,11 +1,5 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Jun 24, 2026 at 08:53 AM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- Station QC Checklist (STCAS) - Standalone MySQL Schema & Initial Data
+-- Compatible with MySQL 8.0+ / MariaDB (InnoDB, utf8mb4_unicode_ci)
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -29,7 +23,7 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `dc_convertor` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -75,7 +69,7 @@ INSERT INTO `dc_convertor` (`id`, `station_id`, `S_no`, `observation_text`, `req
 
 CREATE TABLE `gps_gsm_antenna` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -117,7 +111,7 @@ CREATE TABLE `images` (
 
 CREATE TABLE `installation_of_kavach_equipment` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -223,7 +217,7 @@ INSERT INTO `installation_of_kavach_equipment` (`id`, `station_id`, `S_no`, `obs
 
 CREATE TABLE `ips` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -268,7 +262,7 @@ INSERT INTO `ips` (`id`, `station_id`, `S_no`, `observation_text`, `requirement_
 
 CREATE TABLE `laying_of_sectional_ofc_cable` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -309,7 +303,7 @@ INSERT INTO `loginpage` (`id`, `username`, `employee_name`, `phone_number`, `pas
 
 CREATE TABLE `networking_rack` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -358,7 +352,7 @@ INSERT INTO `networking_rack` (`id`, `station_id`, `S_no`, `observation_text`, `
 
 CREATE TABLE `outdoor_cabling` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -386,7 +380,7 @@ INSERT INTO `outdoor_cabling` (`id`, `station_id`, `S_no`, `observation_text`, `
 
 CREATE TABLE `pdu` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -419,7 +413,7 @@ INSERT INTO `pdu` (`id`, `station_id`, `S_no`, `observation_text`, `requirement_
 
 CREATE TABLE `relay_rack` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -467,7 +461,7 @@ CREATE TABLE `report` (
 
 CREATE TABLE `report_versions` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) NOT NULL,
+  `station_id` varchar(50) NOT NULL,
   `latest_version` int(11) DEFAULT 1,
   `last_updated` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -486,7 +480,7 @@ CREATE TABLE `report_versions` (
 
 CREATE TABLE `rfid_tags` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -505,7 +499,7 @@ CREATE TABLE `rfid_tags` (
 
 CREATE TABLE `rf_antennas` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -585,7 +579,7 @@ INSERT INTO `rf_antennas` (`id`, `station_id`, `S_no`, `observation_text`, `requ
 
 CREATE TABLE `riu` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -640,7 +634,7 @@ INSERT INTO `row_templates` (`id`, `section_id`, `s_no`, `description`, `created
 
 CREATE TABLE `rtu` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -667,7 +661,7 @@ INSERT INTO `rtu` (`id`, `station_id`, `S_no`, `observation_text`, `requirement_
 
 CREATE TABLE `smocip` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -697,7 +691,7 @@ INSERT INTO `smocip` (`id`, `station_id`, `S_no`, `observation_text`, `requireme
 --
 
 CREATE TABLE `station` (
-  `station_id` int(11) NOT NULL,
+  `station_id` varchar(50) NOT NULL,
   `station_name` varchar(255) NOT NULL,
   `railway_zone` varchar(255) NOT NULL,
   `division` varchar(255) NOT NULL,
@@ -731,7 +725,7 @@ INSERT INTO `station` (`station_id`, `station_name`, `railway_zone`, `division`,
 
 CREATE TABLE `tag_to_tag_distance` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -750,7 +744,7 @@ CREATE TABLE `tag_to_tag_distance` (
 
 CREATE TABLE `tower` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `observation_text` text NOT NULL,
   `requirement_text` text DEFAULT NULL,
@@ -778,7 +772,7 @@ INSERT INTO `tower` (`id`, `station_id`, `S_no`, `observation_text`, `requiremen
 
 CREATE TABLE `verification_of_equipment_serial_numbers` (
   `id` int(11) NOT NULL,
-  `station_id` int(11) DEFAULT NULL,
+  `station_id` varchar(50) DEFAULT NULL,
   `S_no` varchar(255) NOT NULL,
   `barcode_kavach_main_unit` varchar(255) DEFAULT NULL,
   `atr_serial` varchar(255) DEFAULT NULL,

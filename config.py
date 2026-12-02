@@ -6,8 +6,8 @@ Loads configuration from environment variables (via local .env file).
 import os
 from dotenv import load_dotenv
 
-# Load variables from .env if present
-load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+# Load variables from .env if present (override=True so .env changes aren't shadowed by OS env vars)
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"), override=True)
 
 DB_HOST = os.environ.get("DB_HOST", "localhost")
 DB_USER = os.environ.get("DB_USER", "root")

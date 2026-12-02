@@ -1,12 +1,15 @@
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, redirect
 from db import get_connection
 
 login_bp = Blueprint('login', __name__)
 
-@login_bp.route('/login', methods=['POST'])
+@login_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET':
+        return redirect('/login.html')
+
     try:
         username = (request.form.get('username') or '').strip()
         password = (request.form.get('password') or '').strip()
@@ -38,3 +41,8 @@ def login():
             return jsonify({'success': False, 'message': 'Invalid username or password.'})
     except Exception as e:
         return jsonify({'success': False, 'message': f'Database error: {e}'})
+
+@login_bp.route('/logout', methods=['GET', 'POST'])
+def logout():
+    session.clear()
+    return jsonify({'success': True, 'message': 'Logged out successfully'})
