@@ -130,9 +130,14 @@ def generateReport():
                 for obs in table_obs:
                     sno = obs['S_no']
                     if table_name == 'verification_of_equipment_serial_numbers':
-                        obs['barcode'] = obs.get('barcode_kavach_main_unit')
-                        if not obs.get('atr_serial') and obs.get('barcode_kavach_main_unit'):
-                            obs['atr_serial'] = obs.get('barcode_kavach_main_unit')
+                        bc_val = (obs.get('barcode_kavach_main_unit') or '').strip()
+                        atr_val = (obs.get('atr_serial') or '').strip()
+                        if not atr_val and bc_val:
+                            atr_val = bc_val
+                        obs['barcode'] = bc_val
+                        obs['atr_serial'] = atr_val
+                        if not bc_val and not atr_val and (obs.get('observation_status') or '').strip() in ('Matching', 'Not Matching', 'Manual'):
+                            obs['observation_status'] = 'Select'
                     raw_imgs = sec_images.get(sno, [])
                     valid_imgs = []
                     for ip in raw_imgs:

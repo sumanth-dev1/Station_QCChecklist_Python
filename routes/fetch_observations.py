@@ -67,13 +67,16 @@ def fetch_observations():
                 for row in rows:
                     sno = row['S_no']
                     image_paths = images_map.get(table, {}).get(sno, [])
-                    row_bc = row.get('barcode_kavach_main_unit')
-                    row_atr = row.get('atr_serial') or row_bc
+                    row_bc = (row.get('barcode_kavach_main_unit') or '').strip()
+                    row_atr = (row.get('atr_serial') or row_bc or '').strip()
+                    obs_status = (row.get('observation_status') or '').strip()
+                    if table == "verification_of_equipment_serial_numbers" and not row_bc and not row_atr and obs_status in ('Matching', 'Not Matching', 'Manual'):
+                        obs_status = 'Select'
                     observations.append({
                         'S_no': row['S_no'],
                         'observation_text': row['observation_text'] or '',
                         'requirement_text': row['requirement_text'] or '',
-                        'observation_status': row['observation_status'] or '',
+                        'observation_status': obs_status,
                         'remarks': row['remarks'] or '',
                         'image_paths': image_paths,
                         'barcode_kavach_main_unit': row_bc,

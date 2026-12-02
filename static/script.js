@@ -1,14 +1,28 @@
 let unsavedChanges = false;
 const rowImages = new Map(); // Store images for each row
+function trackSection2RowChange(target) {
+  const row = target && target.closest ? target.closest("#observations-tbody-2_0 tr") : null;
+  if (!row) return;
+  if (target.matches("input[name='barcode_kavach_main_unit'], input[placeholder*='Barcode']")) {
+    row.dataset.barcodeDirty = "1";
+    delete row.dataset.manualOverride;
+  } else if (target.matches("select.status-dropdown, select, .atr-serial-input")) {
+    row.dataset.manualOverride = "1";
+    delete row.dataset.barcodeDirty;
+  }
+}
+
 // Delegated event listeners to track any changes and enable the Update button automatically
 document.addEventListener("change", function (event) {
   if (event.target.matches("input, select, textarea")) {
+    trackSection2RowChange(event.target);
     markDataAsUnsaved();
     autoSaveToDB();
   }
 });
 document.addEventListener("input", function (event) {
   if (event.target.matches("input, textarea")) {
+    trackSection2RowChange(event.target);
     markDataAsUnsaved();
     autoSaveToDB();
   }
@@ -24,7 +38,10 @@ function collectTableData() {
     let sno = (row.querySelector(".sno") || row.querySelector("td:first-child"))?.innerText || "";
     sno = sno.trim().replace("🗑️", "").trim();
 
-    const barcode = row.querySelector('input[name="barcode_kavach_main_unit"]')?.value.trim() || "";
+    const bcVal = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']")?.value.trim() || "";
+    const atrVal = row.querySelector(".atr-serial-input")?.value.trim() || "";
+    const barcode = bcVal || atrVal;
+    const atr_serial = atrVal || barcode;
     const status = row.querySelector("select")?.value || "";
     const remarks = row.querySelector("textarea")?.value || "";
 
@@ -41,6 +58,7 @@ function collectTableData() {
       row_key,
       sno,
       barcode,
+      atr_serial,
       status,
       remarks,
       observation_text: text
@@ -10011,6 +10029,18 @@ function updateEditedBarcode(rowId, value) {
   window.editedBarcodes[rowId] = value;
 }
 
+function resolveSection2DisplayStatus(sectionID, obs) {
+  const rawStatus = (obs && obs.observation_status ? String(obs.observation_status).trim() : '') || 'Select';
+  if (sectionID === '2_0' || sectionID === '2.0') {
+    const bc = (obs && (obs.barcode_kavach_main_unit || obs.barcode) ? String(obs.barcode_kavach_main_unit || obs.barcode).trim() : '');
+    const atr = (obs && obs.atr_serial ? String(obs.atr_serial).trim() : '');
+    if (!bc && !atr && ['Matching', 'Not Matching', 'Manual'].includes(rawStatus)) {
+      return 'Select';
+    }
+  }
+  return rawStatus;
+}
+
 function updateObservationsTable(sectionID, observations, sno) {
   const tbody = document.getElementById(`observations-tbody-${sectionID}`);
   if (!tbody) {
@@ -10040,7 +10070,7 @@ function updateObservationsTable(sectionID, observations, sno) {
         // Update Dropdown
         const select = row.querySelector("select.status-dropdown");
         if (select) {
-          select.value = p.observation_status ? p.observation_status.trim() : 'Select';
+          select.value = resolveSection2DisplayStatus(sectionID, p);
           select.setAttribute('data-initial', select.value);
           highlightSelect(select);
         }
@@ -10101,6 +10131,8 @@ function updateObservationsTable(sectionID, observations, sno) {
 
         // Handle Barcode & ATR (Section 2.0 specific)
         if (sectionID === "2_0" || sectionID === "2.0") {
+          delete row.dataset.barcodeDirty;
+          delete row.dataset.manualOverride;
           const bcInput = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
           if (bcInput) {
             let rowId = sNo;
@@ -10122,6 +10154,9 @@ function updateObservationsTable(sectionID, observations, sno) {
             } else if (rowAtr && p.observation_status === "Manual") {
               atrInput.style.backgroundColor = "#fff8e6";
               atrInput.style.borderColor = "#e67e22";
+            } else {
+              atrInput.style.backgroundColor = "";
+              atrInput.style.borderColor = "";
             }
           }
           if (statusDiv) {
@@ -10330,7 +10365,7 @@ oninput="
     // Initialize values and 'data-initial' tracking immediately
     const statusDropdown = row.querySelector(".status-dropdown");
     if (statusDropdown) {
-      let valueToSet = observation.observation_status?.trim() || "Select";
+      let valueToSet = resolveSection2DisplayStatus(sectionID, observation);
       statusDropdown.value = valueToSet;
       statusDropdown.setAttribute('data-initial', valueToSet);
       highlightSelect(statusDropdown);
@@ -10552,6 +10587,7 @@ function getDetails() {
 
 
       console.log("🚂 Station Details Found:", response.stationDetails);
+      window.editedBarcodes = {};
       populateStationDetails(response.stationDetails);
 
 
@@ -10665,6 +10701,7 @@ function displayImagesWithDelete(images, rowId) {
  * and preserves multi-file uploads from device and camera captures.
  */
 async function updateObservation(section, subsection, forceUpdate = false) {
+  if (typeof saveTimer !== 'undefined') clearTimeout(saveTimer);
   // Normalize section ID (ensure underscore for mapping)
   const mappingSectionId = section.replace('.', '_');
 
@@ -12279,6 +12316,73 @@ window.addEventListener('load', function () { fetch('sync_structure').then(res =
 // ATR (Acceptance / Configuration Verification) Functions
 // ============================================================================
 
+// Shared fallback helper for ATR fetch: keeps user's manual Observation/ATR entry
+// untouched if they already chose an observation (e.g. Matching / Verified / Not Matching)
+// for the current serial, while updating ATR and resetting to "Manual" when the
+// unit barcode itself was replaced with a new unverified serial.
+function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, remarksEl, atrFallbackValue, statusHtml) {
+  const currentObs = selectEl ? (selectEl.value || "").trim() : "";
+  const currentBc = bcInput ? bcInput.value.trim() : "";
+  const initialBc = bcInput ? (bcInput.getAttribute("data-initial") || "").trim() : "";
+  const currentAtr = atrInput ? atrInput.value.trim() : "";
+  const initialAtr = atrInput ? (atrInput.getAttribute("data-initial") || "").trim() : "";
+
+  const barcodeReplacedUnverified =
+    Boolean(tr && tr.dataset && tr.dataset.barcodeDirty === "1") ||
+    (
+      !(tr && tr.dataset && tr.dataset.manualOverride === "1") &&
+      (
+        Boolean(currentBc && initialBc && currentBc !== initialBc && currentAtr === initialAtr) ||
+        Boolean(currentBc && currentAtr && currentBc.toLowerCase() !== currentAtr.toLowerCase() && currentObs === "Matching")
+      )
+    );
+
+  const hasManualChoice = !barcodeReplacedUnverified && Boolean(currentObs && currentObs !== "Select" && currentObs !== "Manual");
+
+  if (hasManualChoice) {
+    if (atrInput && !currentAtr && atrFallbackValue) {
+      atrInput.value = atrFallbackValue;
+      atrInput.dataset.initialValue = atrFallbackValue;
+      atrInput.setAttribute('data-initial', atrFallbackValue);
+    }
+    if (statusDiv) {
+      const displayAtr = atrInput && atrInput.value.trim() ? ` (${atrInput.value.trim()})` : "";
+      statusDiv.innerHTML = `<span style="color: #2c3e50; font-weight: 600;">ℹ Kept: ${currentObs}${displayAtr}</span>`;
+    }
+    return false;
+  }
+
+  if (atrInput && atrFallbackValue) {
+    atrInput.value = atrFallbackValue;
+    atrInput.dataset.initialValue = atrFallbackValue;
+    atrInput.setAttribute('data-initial', atrFallbackValue);
+    atrInput.style.backgroundColor = "#fff8e6";
+    atrInput.style.borderColor = "#e67e22";
+  }
+  if (bcInput && currentBc) {
+    bcInput.setAttribute('data-initial', currentBc);
+  }
+  if (tr && tr.dataset) {
+    delete tr.dataset.barcodeDirty;
+    delete tr.dataset.manualOverride;
+  }
+  if (selectEl) {
+    if ([...selectEl.options].some(o => o.value === "Manual")) {
+      selectEl.value = "Manual";
+    } else {
+      selectEl.value = "Not Matching";
+    }
+    if (typeof highlightSelect === "function") highlightSelect(selectEl);
+  }
+  if (statusDiv) {
+    statusDiv.innerHTML = statusHtml;
+  }
+  if (remarksEl && !remarksEl.value.trim()) {
+    remarksEl.placeholder = "Manual verification remarks...";
+  }
+  return true;
+}
+
 // Function to fetch ATR details line by line from Configuration API / Offline Master
 async function fetchAtrSerial(btn) {
   const tr = btn.closest("tr");
@@ -12322,6 +12426,8 @@ async function fetchAtrSerial(btn) {
 
       if (atrInput) {
         atrInput.value = fetchedSerial;
+        atrInput.dataset.initialValue = fetchedSerial;
+        atrInput.setAttribute('data-initial', fetchedSerial);
         atrInput.style.backgroundColor = "#e8f8f5";
         atrInput.style.borderColor = "#2ecc71";
       }
@@ -12331,6 +12437,13 @@ async function fetchAtrSerial(btn) {
         : (data.matched === true);
 
       if (isMatch) {
+        if (bcInput && bcInput.value.trim()) {
+          bcInput.setAttribute('data-initial', bcInput.value.trim());
+        }
+        if (tr && tr.dataset) {
+          delete tr.dataset.barcodeDirty;
+          delete tr.dataset.manualOverride;
+        }
         if (selectEl) {
           selectEl.value = "Matching";
           if (typeof highlightSelect === "function") highlightSelect(selectEl);
@@ -12339,69 +12452,42 @@ async function fetchAtrSerial(btn) {
           statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
         }
       } else {
-        if (atrInput) {
-          atrInput.value = fetchedSerial || partNoToQuery;
-          atrInput.dataset.initialValue = atrInput.value;
-          atrInput.setAttribute('data-initial', atrInput.value);
-          atrInput.style.backgroundColor = "#fff8e6";
-          atrInput.style.borderColor = "#e67e22";
-        }
-        if (selectEl) {
-          if ([...selectEl.options].some(o => o.value === "Manual")) {
-            selectEl.value = "Manual";
-          } else {
-            selectEl.value = "Not Matching";
-          }
-          if (typeof highlightSelect === "function") highlightSelect(selectEl);
-        }
-        if (statusDiv) {
-          statusDiv.innerHTML = '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>';
-        }
+        applyManualAtrFallback(
+          tr,
+          bcInput,
+          selectEl,
+          atrInput,
+          statusDiv,
+          remarksEl,
+          fetchedSerial || partNoToQuery,
+          '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>'
+        );
       }
     } else {
-      if (atrInput) {
-        atrInput.value = partNoToQuery;
-        atrInput.dataset.initialValue = partNoToQuery;
-        atrInput.setAttribute('data-initial', partNoToQuery);
-        atrInput.style.backgroundColor = "#fff8e6";
-        atrInput.style.borderColor = "#e67e22";
-      }
-      if (selectEl) {
-        if ([...selectEl.options].some(o => o.value === "Manual")) {
-          selectEl.value = "Manual";
-        } else {
-          selectEl.value = "Not Matching";
-        }
-        if (typeof highlightSelect === "function") highlightSelect(selectEl);
-      }
       const errorMsg = (result && result.message) ? result.message : "Not Found";
-      if (statusDiv) {
-        statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ ${errorMsg} &rarr; Set to Manual</span>`;
-      }
-      if (remarksEl && !remarksEl.value.trim()) {
-        remarksEl.placeholder = "Manual verification remarks...";
-      }
+      applyManualAtrFallback(
+        tr,
+        bcInput,
+        selectEl,
+        atrInput,
+        statusDiv,
+        remarksEl,
+        partNoToQuery,
+        `<span style="color: #e67e22; font-weight: bold;">✖ ${errorMsg} &rarr; Set to Manual</span>`
+      );
     }
   } catch (err) {
     console.error("Fetch ATR error:", err);
-    if (atrInput) {
-      atrInput.value = partNoToQuery;
-      atrInput.dataset.initialValue = partNoToQuery;
-      atrInput.setAttribute('data-initial', partNoToQuery);
-      atrInput.style.backgroundColor = "#fff8e6";
-      atrInput.style.borderColor = "#e67e22";
-    }
-    if (selectEl) {
-      if ([...selectEl.options].some(o => o.value === "Manual")) {
-        selectEl.value = "Manual";
-      } else {
-        selectEl.value = "Not Matching";
-      }
-      if (typeof highlightSelect === "function") highlightSelect(selectEl);
-    }
-    if (statusDiv) {
-      statusDiv.innerHTML = '<span style="color: #dc3545; font-weight: bold;">⚠️ Error connecting to server &rarr; Manual</span>';
-    }
+    applyManualAtrFallback(
+      tr,
+      bcInput,
+      selectEl,
+      atrInput,
+      statusDiv,
+      remarksEl,
+      partNoToQuery,
+      '<span style="color: #dc3545; font-weight: bold;">⚠️ Error connecting to server &rarr; Manual</span>'
+    );
   } finally {
     btn.disabled = false;
     btn.textContent = originalBtnText;
@@ -12465,6 +12551,7 @@ async function fetchUnitAtr(callerBtn) {
 
   let matchedCount = 0;
   let manualCount = 0;
+  let keptCount = 0;
 
   const promises = itemsToFetch.map(async (item) => {
     const { tr, bcInput, atrInput, statusDiv, selectEl, remarksEl, scannedValue, partNo } = item;
@@ -12510,6 +12597,13 @@ async function fetchUnitAtr(callerBtn) {
 
         if (isMatch) {
           matchedCount++;
+          if (bcInput && bcInput.value.trim()) {
+            bcInput.setAttribute('data-initial', bcInput.value.trim());
+          }
+          if (tr && tr.dataset) {
+            delete tr.dataset.barcodeDirty;
+            delete tr.dataset.manualOverride;
+          }
           if (selectEl) {
             selectEl.value = "Matching";
             if (typeof highlightSelect === "function") highlightSelect(selectEl);
@@ -12518,60 +12612,45 @@ async function fetchUnitAtr(callerBtn) {
             statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
           }
         } else {
-          manualCount++;
-          if (atrInput) {
-            atrInput.value = fetchedSerial || partNo;
-            atrInput.dataset.initialValue = atrInput.value;
-            atrInput.setAttribute('data-initial', atrInput.value);
-            atrInput.style.backgroundColor = "#fff8e6";
-            atrInput.style.borderColor = "#e67e22";
-          }
-          if (selectEl) {
-            selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
-            if (typeof highlightSelect === "function") highlightSelect(selectEl);
-          }
-          if (statusDiv) {
-            statusDiv.innerHTML = '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>';
-          }
+          const setToManual = applyManualAtrFallback(
+            tr,
+            bcInput,
+            selectEl,
+            atrInput,
+            statusDiv,
+            remarksEl,
+            fetchedSerial || partNo,
+            '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>'
+          );
+          if (setToManual) manualCount++; else keptCount++;
         }
       } else {
-        manualCount++;
-        if (atrInput) {
-          atrInput.value = partNo;
-          atrInput.dataset.initialValue = partNo;
-          atrInput.setAttribute('data-initial', partNo);
-          atrInput.style.backgroundColor = "#fff8e6";
-          atrInput.style.borderColor = "#e67e22";
-        }
-        if (selectEl) {
-          selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
-          if (typeof highlightSelect === "function") highlightSelect(selectEl);
-        }
         const errorMsg = (result && result.message) ? result.message : "Not Found";
-        if (statusDiv) {
-          statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ ${errorMsg} &rarr; Set to Manual</span>`;
-        }
-        if (remarksEl && !remarksEl.value.trim()) {
-          remarksEl.placeholder = "Manual verification remarks...";
-        }
+        const setToManual = applyManualAtrFallback(
+          tr,
+          bcInput,
+          selectEl,
+          atrInput,
+          statusDiv,
+          remarksEl,
+          partNo,
+          `<span style="color: #e67e22; font-weight: bold;">✖ ${errorMsg} &rarr; Set to Manual</span>`
+        );
+        if (setToManual) manualCount++; else keptCount++;
       }
     } catch (err) {
       console.error("Fetch unit ATR error:", err);
-      manualCount++;
-      if (atrInput) {
-        atrInput.value = partNo;
-        atrInput.dataset.initialValue = partNo;
-        atrInput.setAttribute('data-initial', partNo);
-        atrInput.style.backgroundColor = "#fff8e6";
-        atrInput.style.borderColor = "#e67e22";
-      }
-      if (selectEl) {
-        selectEl.value = [...selectEl.options].some(o => o.value === "Manual") ? "Manual" : "Not Matching";
-        if (typeof highlightSelect === "function") highlightSelect(selectEl);
-      }
-      if (statusDiv) {
-        statusDiv.innerHTML = `<span style="color: #dc3545; font-weight: bold;">⚠️ Verification error (${err.message || 'Failed to fetch'}) &rarr; Manual</span>`;
-      }
+      const setToManual = applyManualAtrFallback(
+        tr,
+        bcInput,
+        selectEl,
+        atrInput,
+        statusDiv,
+        remarksEl,
+        partNo,
+        `<span style="color: #dc3545; font-weight: bold;">⚠️ Verification error (${err.message || 'Failed to fetch'}) &rarr; Manual</span>`
+      );
+      if (setToManual) manualCount++; else keptCount++;
     }
   });
 
@@ -12586,7 +12665,9 @@ async function fetchUnitAtr(callerBtn) {
   if (typeof markDataAsUnsaved === "function") markDataAsUnsaved();
   if (typeof unsavedChanges !== "undefined") unsavedChanges = true;
 
-  alert(`Unit ATR Verification Complete:
-✔ ${matchedCount} Matched
-✖ ${manualCount} Set to Manual`);
+  let summaryMsg = `Unit ATR Verification Complete:\n✔ ${matchedCount} Matched\n✖ ${manualCount} Set to Manual`;
+  if (keptCount > 0) {
+    summaryMsg += `\nℹ ${keptCount} Kept Manual Entry`;
+  }
+  alert(summaryMsg);
 }
