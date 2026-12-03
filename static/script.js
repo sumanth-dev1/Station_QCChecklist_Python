@@ -1,12 +1,59 @@
 let unsavedChanges = false;
 const rowImages = new Map(); // Store images for each row
-function trackSection2RowChange(target) {
+function isValidEquipmentSerial(val) {
+  return /^[25]\d{15}$/.test(String(val || "").trim());
+}
+
+function sanitizeSerialInputOnType(input, isFinalCheck = false) {
+  if (!input) return;
+  let val = String(input.value || "").replace(/\D/g, "");
+  if (val.length > 16) val = val.slice(-16);
+  if (input.value !== val) {
+    input.value = val;
+  }
+  const row = input.closest ? input.closest("tr") : null;
+  const statusDiv = row ? row.querySelector(".atr-status-msg") : null;
+  const badPrefix = Boolean(val && !/^[25]/.test(val));
+  const incompleteFinal = Boolean(isFinalCheck && val && !isValidEquipmentSerial(val));
+
+  if (badPrefix || incompleteFinal) {
+    input.style.borderColor = "#dc3545";
+    if (statusDiv) {
+      statusDiv.innerHTML = '<span style="color: #dc3545; font-weight: 600;">⚠️ Serial number is not correct</span>';
+    }
+  } else if (val && val.length < 16) {
+    if (input.style.borderColor === "rgb(220, 53, 69)" || input.style.borderColor === "#dc3545") {
+      input.style.borderColor = "";
+    }
+    if (statusDiv) {
+      statusDiv.innerHTML = '<span style="color: #856404; font-weight: 600;">⚠️ Serial number is incomplete</span>';
+    }
+  } else {
+    if (input.style.borderColor === "rgb(220, 53, 69)" || input.style.borderColor === "#dc3545") {
+      input.style.borderColor = "";
+    }
+    if (!val && input.matches && input.matches(".atr-serial-input")) {
+      input.style.backgroundColor = "";
+      input.style.borderColor = "";
+      if (statusDiv) statusDiv.innerHTML = "";
+    } else if (statusDiv && (statusDiv.textContent.includes("Serial number is not correct") || statusDiv.textContent.includes("Serial number is incomplete"))) {
+      statusDiv.innerHTML = "";
+    }
+  }
+}
+
+function trackSection2RowChange(target, isFinalCheck = false) {
   const row = target && target.closest ? target.closest("#observations-tbody-2_0 tr") : null;
   if (!row) return;
   if (target.matches("input[name='barcode_kavach_main_unit'], input[placeholder*='Barcode']")) {
+    sanitizeSerialInputOnType(target, isFinalCheck);
     row.dataset.barcodeDirty = "1";
     delete row.dataset.manualOverride;
-  } else if (target.matches("select.status-dropdown, select, .atr-serial-input")) {
+  } else if (target.matches(".atr-serial-input")) {
+    sanitizeSerialInputOnType(target, isFinalCheck);
+    row.dataset.manualOverride = "1";
+    delete row.dataset.barcodeDirty;
+  } else if (target.matches("select.status-dropdown, select")) {
     row.dataset.manualOverride = "1";
     delete row.dataset.barcodeDirty;
   }
@@ -15,7 +62,7 @@ function trackSection2RowChange(target) {
 // Delegated event listeners to track any changes and enable the Update button automatically
 document.addEventListener("change", function (event) {
   if (event.target.matches("input, select, textarea")) {
-    trackSection2RowChange(event.target);
+    trackSection2RowChange(event.target, true);
     markDataAsUnsaved();
     autoSaveToDB();
   }
@@ -40,8 +87,8 @@ function collectTableData() {
 
     const bcVal = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']")?.value.trim() || "";
     const atrVal = row.querySelector(".atr-serial-input")?.value.trim() || "";
-    const barcode = bcVal || atrVal;
-    const atr_serial = atrVal || barcode;
+    const barcode = bcVal;
+    const atr_serial = atrVal;
     const status = row.querySelector("select")?.value || "";
     const remarks = row.querySelector("textarea")?.value || "";
 
@@ -782,13 +829,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
     oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "/>
@@ -851,13 +898,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
     oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "/>
@@ -921,13 +968,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
     oninput="
-    if(this.value.length > 113) {
-      this.value = this.value.slice(-113);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "/>
@@ -991,12 +1038,12 @@ async function showSection(section, subsection) {
       type="text" 
       id="kavach-main-unit" 
       name="barcode_kavach_main_unit" 
-      pattern="^\d{10,15}$" 
-      title="Enter a number between 10 to 15 digits" 
+      pattern="^[25]\\d{15}$" 
+      title="Enter a valid serial number" 
       placeholder="Scan Barcode" 
       style="width:180px; padding:5px; font-size:14px;" 
       oninput="
-        if (this.value.length > 15) this.value = this.value.slice(-15);
+        if (this.value.length > 16) this.value = this.value.slice(-16);
         toggleNotInstalledOption(this);
       "
     >
@@ -1060,13 +1107,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1125,13 +1172,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1193,13 +1240,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1260,13 +1307,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1329,13 +1376,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1398,13 +1445,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1469,13 +1516,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1538,13 +1585,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1606,13 +1653,13 @@ async function showSection(section, subsection) {
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 113) {
-      this.value = this.value.slice(-113);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1673,13 +1720,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1742,13 +1789,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1807,13 +1854,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1872,13 +1919,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -1938,13 +1985,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2004,13 +2051,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
    oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2069,13 +2116,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2135,13 +2182,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2200,13 +2247,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
     oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2265,13 +2312,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2331,13 +2378,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2397,13 +2444,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2463,13 +2510,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2528,13 +2575,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2593,13 +2640,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2658,13 +2705,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2723,13 +2770,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2787,13 +2834,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2850,13 +2897,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2913,13 +2960,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -2976,13 +3023,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3039,13 +3086,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3103,13 +3150,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3166,13 +3213,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3230,13 +3277,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3293,13 +3340,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3356,13 +3403,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3419,13 +3466,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -3482,13 +3529,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664765
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664765
     }
     toggleNotInstalledOption(this);
   "
@@ -3546,13 +3593,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664766
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664766
     }
     toggleNotInstalledOption(this);
   "
@@ -3610,13 +3657,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664767
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664767
     }
     toggleNotInstalledOption(this);
   "
@@ -3674,13 +3721,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664768
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664768
     }
     toggleNotInstalledOption(this);
   "
@@ -3738,13 +3785,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664769
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664769
     }
     toggleNotInstalledOption(this);
   "
@@ -3802,13 +3849,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664770
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664770
     }
     toggleNotInstalledOption(this);
   "
@@ -3866,13 +3913,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664771
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664771
     }
     toggleNotInstalledOption(this);
   "
@@ -3930,13 +3977,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664772
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664772
     }
     toggleNotInstalledOption(this);
   "
@@ -3994,13 +4041,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664773
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664773
     }
     toggleNotInstalledOption(this);
   "
@@ -4058,13 +4105,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664774
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664774
     }
     toggleNotInstalledOption(this);
   "
@@ -4122,13 +4169,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664775
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664775
     }
     toggleNotInstalledOption(this);
   "
@@ -4186,13 +4233,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);
     }
     toggleNotInstalledOption(this);
   "
@@ -4250,13 +4297,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664778
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664778
     }
     toggleNotInstalledOption(this);
   "
@@ -4314,13 +4361,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664779
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664779
     }
     toggleNotInstalledOption(this);
   "
@@ -4378,13 +4425,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664780
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664780
     }
     toggleNotInstalledOption(this);
   "
@@ -4442,13 +4489,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664781
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664781
     }
     toggleNotInstalledOption(this);
   "
@@ -4506,13 +4553,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664782
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664782
     }
     toggleNotInstalledOption(this);
   "
@@ -4570,13 +4617,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664783
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664783
     }
     toggleNotInstalledOption(this);
   "
@@ -4634,13 +4681,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664784
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664784
     }
     toggleNotInstalledOption(this);
   "
@@ -4698,13 +4745,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664785
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664785
     }
     toggleNotInstalledOption(this);
   "
@@ -4762,13 +4809,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664786
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664786
     }
     toggleNotInstalledOption(this);
   "
@@ -4826,13 +4873,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);86664787
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);86664787
     }
     toggleNotInstalledOption(this);
   "
@@ -4889,13 +4936,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);1783634
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);1783634
     }
     toggleNotInstalledOption(this);
   "
@@ -4952,13 +4999,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);17832634
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);17832634
     }
     toggleNotInstalledOption(this);
   "
@@ -5015,13 +5062,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);5437352
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);5437352
     }
     toggleNotInstalledOption(this);
   "
@@ -5080,13 +5127,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);342543
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);342543
     }
     toggleNotInstalledOption(this);
   "
@@ -5144,13 +5191,13 @@ FIU Scanner Card 1
   type="text" 
   id="kavach-main-unit" 
   name="barcode_kavach_main_unit" 
-  pattern="^\d{10,15}$" 
-  title="Enter a number between 10 to 15 digits" 
+  pattern="^[25]\\d{15}$" 
+  title="Enter a valid serial number" 
   placeholder="Scan Barcode" 
   style="width: 180px; padding: 5px; font-size: 14px;" 
   oninput="
-    if(this.value.length > 15) {
-      this.value = this.value.slice(-15);765745
+    if(this.value.length > 16) {
+      this.value = this.value.slice(-16);765745
     }
     toggleNotInstalledOption(this);
   "
@@ -9470,19 +9517,7 @@ function completeData() {
 }
 
 function validateBarcode(input) {
-  // Get the value from the input
-  let value = input.value;
-
-  // Remove any non-numeric characters
-  value = value.replace(/\D/g, '');
-
-  // Trim to the last 15 digits
-  if (value.length > 15) {
-    value = value.slice(-15);
-  }
-
-  // Update the input value with the last 15 digits
-  input.value = value;
+  sanitizeSerialInputOnType(input);
 }
 
 // ---------------------------------------------------------------------------
@@ -9786,13 +9821,12 @@ async function saveObservation(section, subsection) {
 
     if (section === "2_0" || section === "2.0") {
       const bcInput = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
-      const bcVal = bcInput ? bcInput.value.trim().slice(-15) : "";
+      const bcVal = bcInput ? bcInput.value.trim().slice(-16) : "";
       const atrInput = row.querySelector(".atr-serial-input");
       const atrVal = atrInput ? atrInput.value.trim() : "";
-      const serialNum = bcVal || atrVal;
-      obsItem.barcode = serialNum;
-      obsItem.barcode_kavach_main_unit = serialNum;
-      obsItem.atr_serial = atrVal || serialNum;
+      obsItem.barcode = bcVal;
+      obsItem.barcode_kavach_main_unit = bcVal;
+      obsItem.atr_serial = atrVal;
     }
 
     observations.push(obsItem);
@@ -10144,7 +10178,7 @@ function updateObservationsTable(sectionID, observations, sno) {
           }
           const atrInput = row.querySelector(".atr-serial-input");
           const statusDiv = row.querySelector(".atr-status-msg");
-          const rowAtr = (p.atr_serial || p.barcode_kavach_main_unit || p.barcode || "").trim();
+          const rowAtr = (p.atr_serial || "").trim();
           if (atrInput) {
             atrInput.value = rowAtr;
             atrInput.setAttribute('data-initial', rowAtr);
@@ -10182,13 +10216,6 @@ function updateObservationsTable(sectionID, observations, sno) {
 
   // For each serial number, find an existing observation or create a default one.
   const allRows = sno.map(snoValue => {
-    return filteredObservations.find(obs => obs.S_no === snoValue) || { S_no: snoValue, section_id: sectionID };
-  });
-
-  allRows.forEach((observation) => {
-    const S_no = observation.S_no;
-    let rowId = observation.rowId || S_no;
-
     // Only for section "2_0", override the barcode with any edited value.
     if (sectionID === "2_0" && S_no !== "2.1" && window.editedBarcodes && window.editedBarcodes[rowId] !== undefined) {
       console.log(`Row ${rowId} using edited barcode: ${window.editedBarcodes[rowId]}`);
@@ -10257,19 +10284,19 @@ function updateObservationsTable(sectionID, observations, sno) {
           type="text"
           id="barcode-input-${rowId}"
           name="barcode_kavach_main_unit"
-          pattern="^\\d{10,15}$"
-          title="Enter a number between 10 to 15 digits"
+          pattern="^[25]\\d{15}$"
+          title="Enter a valid serial number"
           placeholder="Scan Barcode"
           style="width: 180px; padding: 5px; font-size: 14px;"
           value="${observation.barcode_kavach_main_unit || ''}"
 oninput="
   // Keep only digits
   let cleaned = this.value.replace(/\D/g, '');
-  if (cleaned.length > 15) cleaned = cleaned.slice(-15);
+  if (cleaned.length > 16) cleaned = cleaned.slice(-16);
   this.value = cleaned;
 
-  // Only update if barcode is between 10 and 15 digits
-  if (cleaned.length >= 10 && cleaned.length <= 15) {
+  // Only update if barcode is 16 digits starting with 5 or 2
+  if (isValidEquipmentSerial(cleaned)) {
     updateEditedBarcode('${rowId}', cleaned);
   } else {
     delete window.editedBarcodes['${rowId}'];
@@ -10309,7 +10336,7 @@ oninput="
 
     let atrCellContent = "";
     if (sectionID === "2_0" || sectionID === "2.0") {
-      let rowAtr = (observation.atr_serial || observation.barcode_kavach_main_unit || observation.barcode || "").trim();
+      let rowAtr = (observation.atr_serial || "").trim();
       let matchedStatusHtml = "";
       if (rowAtr && observation.observation_status === "Matching") {
         matchedStatusHtml = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
@@ -10785,7 +10812,7 @@ async function updateObservation(section, subsection, forceUpdate = false) {
     const initialStatus = statusDropdown?.getAttribute('data-initial') || "";
 
     const bcInput = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
-    const barcodeValue = bcInput ? bcInput.value.trim().slice(-15) : "";
+    const barcodeValue = bcInput ? bcInput.value.trim().slice(-16) : "";
     const initialBarcode = bcInput ? bcInput.getAttribute('data-initial') || "" : "";
 
     const atrInput = row.querySelector(".atr-serial-input");
@@ -10873,21 +10900,20 @@ async function updateObservation(section, subsection, forceUpdate = false) {
       ...uploadedPaths
     ];
 
-    const finalSerial = barcodeValue || atrValue;
     const updItem = {
       S_no,
       row_key: row.getAttribute("data-key"),
       observation_text: observationText,
       requirement_text: requirementText,
-      barcode_kavach_main_unit: finalSerial,
-      barcode: finalSerial,
-      atr_serial: atrValue || finalSerial,
+      barcode_kavach_main_unit: barcodeValue,
+      barcode: barcodeValue,
+      atr_serial: atrValue,
       remarks,
       observation_status: observationStatus,
       image_paths: allImages,
       deleted_images: deletedPaths
     };
-    if (section === "2_0" && finalSerial) {
+    if (section === "2_0" && (barcodeValue || atrValue)) {
       hasChanges = true;
     }
     observations.push(updItem);
@@ -12316,11 +12342,7 @@ window.addEventListener('load', function () { fetch('sync_structure').then(res =
 // ATR (Acceptance / Configuration Verification) Functions
 // ============================================================================
 
-// Shared fallback helper for ATR fetch: keeps user's manual Observation/ATR entry
-// untouched if they already chose an observation (e.g. Matching / Verified / Not Matching)
-// for the current serial, while updating ATR and resetting to "Manual" when the
-// unit barcode itself was replaced with a new unverified serial.
-function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, remarksEl, atrFallbackValue, statusHtml) {
+function isManuallySetAtrRow(tr, bcInput, atrInput, selectEl) {
   const currentObs = selectEl ? (selectEl.value || "").trim() : "";
   const currentBc = bcInput ? bcInput.value.trim() : "";
   const initialBc = bcInput ? (bcInput.getAttribute("data-initial") || "").trim() : "";
@@ -12331,13 +12353,25 @@ function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, rema
     Boolean(tr && tr.dataset && tr.dataset.barcodeDirty === "1") ||
     (
       !(tr && tr.dataset && tr.dataset.manualOverride === "1") &&
-      (
-        Boolean(currentBc && initialBc && currentBc !== initialBc && currentAtr === initialAtr) ||
-        Boolean(currentBc && currentAtr && currentBc.toLowerCase() !== currentAtr.toLowerCase() && currentObs === "Matching")
-      )
+      Boolean(currentBc && initialBc && currentBc !== initialBc && currentAtr === initialAtr)
     );
 
-  const hasManualChoice = !barcodeReplacedUnverified && Boolean(currentObs && currentObs !== "Select" && currentObs !== "Manual");
+  if (barcodeReplacedUnverified) return false;
+  return Boolean(
+    (tr && tr.dataset && tr.dataset.manualOverride === "1") ||
+    (currentObs && currentObs !== "Select" && currentObs !== "Manual")
+  );
+}
+
+// Shared fallback helper for ATR fetch: keeps user's manual Observation/ATR entry
+// untouched if they already chose an observation (e.g. Matching / Verified / Not Matching)
+// for the current serial, while updating ATR and resetting to "Manual" when the
+// unit barcode itself was replaced with a new unverified serial.
+function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, remarksEl, atrFallbackValue, statusHtml) {
+  const currentObs = selectEl ? (selectEl.value || "").trim() : "";
+  const currentBc = bcInput ? bcInput.value.trim() : "";
+  const currentAtr = atrInput ? atrInput.value.trim() : "";
+  const hasManualChoice = isManuallySetAtrRow(tr, bcInput, atrInput, selectEl);
 
   if (hasManualChoice) {
     if (atrInput && !currentAtr && atrFallbackValue) {
@@ -12352,10 +12386,12 @@ function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, rema
     return false;
   }
 
-  if (atrInput && atrFallbackValue) {
-    atrInput.value = atrFallbackValue;
-    atrInput.dataset.initialValue = atrFallbackValue;
-    atrInput.setAttribute('data-initial', atrFallbackValue);
+  if (atrInput) {
+    if (atrFallbackValue) {
+      atrInput.value = atrFallbackValue;
+      atrInput.dataset.initialValue = atrFallbackValue;
+      atrInput.setAttribute('data-initial', atrFallbackValue);
+    }
     atrInput.style.backgroundColor = "#fff8e6";
     atrInput.style.borderColor = "#e67e22";
   }
@@ -12381,6 +12417,53 @@ function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, rema
     remarksEl.placeholder = "Manual verification remarks...";
   }
   return true;
+}
+
+function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, dataMatched) {
+  if (atrInput) {
+    atrInput.value = fetchedSerial;
+    atrInput.dataset.initialValue = fetchedSerial;
+    atrInput.setAttribute('data-initial', fetchedSerial);
+  }
+  if (bcInput && bcInput.value.trim()) {
+    bcInput.setAttribute('data-initial', bcInput.value.trim());
+  }
+  if (tr && tr.dataset) {
+    delete tr.dataset.barcodeDirty;
+    delete tr.dataset.manualOverride;
+  }
+
+  const isMatch = scannedValue
+    ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase())
+    : Boolean(dataMatched);
+
+  if (isMatch) {
+    if (atrInput) {
+      atrInput.style.backgroundColor = "#e8f8f5";
+      atrInput.style.borderColor = "#2ecc71";
+    }
+    if (selectEl) {
+      selectEl.value = "Matching";
+      if (typeof highlightSelect === "function") highlightSelect(selectEl);
+    }
+    if (statusDiv) {
+      statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
+    }
+    return "matched";
+  }
+
+  if (atrInput) {
+    atrInput.style.backgroundColor = "#fff5f5";
+    atrInput.style.borderColor = "#dc3545";
+  }
+  if (selectEl) {
+    selectEl.value = [...selectEl.options].some(o => o.value === "Not Matching") ? "Not Matching" : "Manual";
+    if (typeof highlightSelect === "function") highlightSelect(selectEl);
+  }
+  if (statusDiv) {
+    statusDiv.innerHTML = `<span style="color: #dc3545; font-weight: bold;">✖ Not Matching (Actual: ${scannedValue || '-'} vs ATR: ${fetchedSerial})</span>`;
+  }
+  return "not_matching";
 }
 
 // Function to fetch ATR details line by line from Configuration API / Offline Master
@@ -12423,46 +12506,7 @@ async function fetchAtrSerial(btn) {
       const data = result.data || {};
       const fetchedSerial = (data.partNo ? String(data.partNo).trim() : partNoToQuery);
       const partName = data.name || data.description || "";
-
-      if (atrInput) {
-        atrInput.value = fetchedSerial;
-        atrInput.dataset.initialValue = fetchedSerial;
-        atrInput.setAttribute('data-initial', fetchedSerial);
-        atrInput.style.backgroundColor = "#e8f8f5";
-        atrInput.style.borderColor = "#2ecc71";
-      }
-
-      const isMatch = scannedValue 
-        ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase() || data.matched === true)
-        : (data.matched === true);
-
-      if (isMatch) {
-        if (bcInput && bcInput.value.trim()) {
-          bcInput.setAttribute('data-initial', bcInput.value.trim());
-        }
-        if (tr && tr.dataset) {
-          delete tr.dataset.barcodeDirty;
-          delete tr.dataset.manualOverride;
-        }
-        if (selectEl) {
-          selectEl.value = "Matching";
-          if (typeof highlightSelect === "function") highlightSelect(selectEl);
-        }
-        if (statusDiv) {
-          statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
-        }
-      } else {
-        applyManualAtrFallback(
-          tr,
-          bcInput,
-          selectEl,
-          atrInput,
-          statusDiv,
-          remarksEl,
-          fetchedSerial || partNoToQuery,
-          '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>'
-        );
-      }
+      applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, data.matched === true);
     } else {
       const errorMsg = (result && result.message) ? result.message : "Not Found";
       applyManualAtrFallback(
@@ -12512,6 +12556,7 @@ async function fetchUnitAtr(callerBtn) {
   }
 
   const itemsToFetch = [];
+  let resetEmptyCount = 0;
   rows.forEach((tr) => {
     const bcInput = tr.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
     const atrInput = tr.querySelector(".atr-serial-input");
@@ -12521,24 +12566,58 @@ async function fetchUnitAtr(callerBtn) {
 
     const scannedValue = (bcInput ? bcInput.value : "").trim();
     const atrValue = (atrInput ? atrInput.value : "").trim();
-    const partNo = scannedValue || atrValue;
+    const currentObs = selectEl ? (selectEl.value || "").trim() : "";
 
-    if (partNo) {
-      itemsToFetch.push({
-        tr,
-        bcInput,
-        atrInput,
-        statusDiv,
-        selectEl,
-        remarksEl,
-        scannedValue,
-        partNo
-      });
+    if (!scannedValue && !atrValue) {
+      if (selectEl && ["Matching", "Not Matching", "Manual"].includes(currentObs)) {
+        selectEl.value = "Select";
+        if (typeof highlightSelect === "function") highlightSelect(selectEl);
+        resetEmptyCount++;
+      }
+      if (atrInput) {
+        atrInput.style.backgroundColor = "";
+        atrInput.style.borderColor = "";
+        atrInput.setAttribute('data-initial', '');
+      }
+      if (bcInput) {
+        bcInput.setAttribute('data-initial', '');
+      }
+      if (statusDiv) statusDiv.innerHTML = "";
+      if (remarksEl && remarksEl.placeholder === "Manual verification remarks...") {
+        remarksEl.placeholder = "Verify with IC";
+      }
+      if (tr && tr.dataset) {
+        delete tr.dataset.barcodeDirty;
+        delete tr.dataset.manualOverride;
+      }
+      return;
     }
+
+    if (!scannedValue) {
+      return;
+    }
+
+    itemsToFetch.push({
+      tr,
+      bcInput,
+      atrInput,
+      statusDiv,
+      selectEl,
+      remarksEl,
+      scannedValue,
+      partNo: scannedValue
+    });
   });
 
   if (itemsToFetch.length === 0) {
-    alert("Please scan or enter at least one equipment barcode or serial number first.");
+    if (resetEmptyCount > 0) {
+      if (typeof enableUpdateButton === "function") enableUpdateButton();
+      if (typeof markDataAsUnsaved === "function") markDataAsUnsaved();
+      if (typeof unsavedChanges !== "undefined") unsavedChanges = true;
+      alert(`Cleared status back to Select for ${resetEmptyCount} row(s) with empty serial numbers.`);
+    } else {
+      alert("Please scan or enter at least one equipment barcode or serial number first.");
+    }
     return;
   }
 
@@ -12550,11 +12629,16 @@ async function fetchUnitAtr(callerBtn) {
   });
 
   let matchedCount = 0;
+  let mismatchCount = 0;
   let manualCount = 0;
   let keptCount = 0;
 
   const promises = itemsToFetch.map(async (item) => {
     const { tr, bcInput, atrInput, statusDiv, selectEl, remarksEl, scannedValue, partNo } = item;
+    if (isManuallySetAtrRow(tr, bcInput, atrInput, selectEl)) {
+      keptCount++;
+      return;
+    }
     if (statusDiv) {
       statusDiv.innerHTML = '<span style="color: #007bff;">Fetching ATR...</span>';
     }
@@ -12575,54 +12659,15 @@ async function fetchUnitAtr(callerBtn) {
         const fetchedSerial = (data.partNo ? String(data.partNo).trim() : partNo);
         const partName = data.name || data.description || "";
 
-        if (atrInput) {
-          atrInput.value = fetchedSerial;
-          atrInput.dataset.initialValue = fetchedSerial;
-          atrInput.setAttribute('data-initial', fetchedSerial);
-          atrInput.style.backgroundColor = "#e8f8f5";
-          atrInput.style.borderColor = "#2ecc71";
-        }
-        if (bcInput && !bcInput.value.trim()) {
-          bcInput.value = fetchedSerial;
-          bcInput.dataset.initialValue = fetchedSerial;
-          bcInput.setAttribute('data-initial', fetchedSerial);
-        }
-        if (typeof updateEditedBarcode === 'function' && tr.id) {
-          updateEditedBarcode(tr.id.replace('row-', ''), fetchedSerial);
+        if (typeof updateEditedBarcode === 'function' && tr.id && bcInput && bcInput.value.trim()) {
+          updateEditedBarcode(tr.id.replace('row-', ''), bcInput.value.trim());
         }
 
-        const isMatch = scannedValue 
-          ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase() || data.matched === true)
-          : (data.matched === true);
-
-        if (isMatch) {
+        const outcome = applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, data.matched === true);
+        if (outcome === "matched") {
           matchedCount++;
-          if (bcInput && bcInput.value.trim()) {
-            bcInput.setAttribute('data-initial', bcInput.value.trim());
-          }
-          if (tr && tr.dataset) {
-            delete tr.dataset.barcodeDirty;
-            delete tr.dataset.manualOverride;
-          }
-          if (selectEl) {
-            selectEl.value = "Matching";
-            if (typeof highlightSelect === "function") highlightSelect(selectEl);
-          }
-          if (statusDiv) {
-            statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched ${partName ? '(' + partName + ')' : ''}</span>`;
-          }
         } else {
-          const setToManual = applyManualAtrFallback(
-            tr,
-            bcInput,
-            selectEl,
-            atrInput,
-            statusDiv,
-            remarksEl,
-            fetchedSerial || partNo,
-            '<span style="color: #e67e22; font-weight: bold;">✖ Mismatch &rarr; Set to Manual</span>'
-          );
-          if (setToManual) manualCount++; else keptCount++;
+          mismatchCount++;
         }
       } else {
         const errorMsg = (result && result.message) ? result.message : "Not Found";
@@ -12665,9 +12710,16 @@ async function fetchUnitAtr(callerBtn) {
   if (typeof markDataAsUnsaved === "function") markDataAsUnsaved();
   if (typeof unsavedChanges !== "undefined") unsavedChanges = true;
 
-  let summaryMsg = `Unit ATR Verification Complete:\n✔ ${matchedCount} Matched\n✖ ${manualCount} Set to Manual`;
+  let summaryMsg = `Unit ATR Verification Complete:\n✔ ${matchedCount} Matched`;
+  if (mismatchCount > 0) {
+    summaryMsg += `\n⚠️ ${mismatchCount} Not Matching`;
+  }
+  summaryMsg += `\n✖ ${manualCount} Set to Manual`;
   if (keptCount > 0) {
     summaryMsg += `\nℹ ${keptCount} Kept Manual Entry`;
+  }
+  if (resetEmptyCount > 0) {
+    summaryMsg += `\n🧹 ${resetEmptyCount} Cleared Empty Row(s)`;
   }
   alert(summaryMsg);
 }

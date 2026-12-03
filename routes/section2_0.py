@@ -42,7 +42,7 @@ def section2_0():
             remarks = str(obs.get('remarks') or '')
             status = str(obs.get('observation_status') or obs.get('status') or '')
             barcode = str(obs.get('barcode_kavach_main_unit') or obs.get('barcode') or '')
-            atr_serial = str(obs.get('atr_serial') or barcode or '')
+            atr_serial = str(obs.get('atr_serial') or '')
 
             # Check if row exists
             cursor.execute('SELECT id FROM verification_of_equipment_serial_numbers WHERE station_id = %s AND S_no = %s', (station_id, s_no))

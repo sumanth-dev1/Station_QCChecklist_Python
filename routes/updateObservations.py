@@ -101,7 +101,7 @@ def updateObservations():
             requirement_text = obs.get('requirement_text') or ''
             observation_text = obs.get('observation_text') or ''
             barcode = (obs.get('barcode_kavach_main_unit') or obs.get('barcode') or '').strip()
-            atr_serial = (obs.get('atr_serial') or barcode).strip()
+            atr_serial = (obs.get('atr_serial') or '').strip()
             image_paths = obs.get('image_paths') or []
 
             # Check if record exists

@@ -46,7 +46,7 @@ def update():
             row_key = (row.get('row_key') or '').strip()
             sno = (row.get('sno') or row.get('S_no') or '').strip()
             barcode = (row.get('barcode') or row.get('barcode_kavach_main_unit') or '').strip()
-            atr_serial = (row.get('atr_serial') or barcode).strip()
+            atr_serial = (row.get('atr_serial') or '').strip()
             status = (row.get('status') or row.get('observation_status') or '').strip()
             remarks = (row.get('remarks') or '').strip()
             obs_text = (row.get('observation_text') or '').strip()

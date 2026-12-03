@@ -566,9 +566,7 @@
               displayDescription = displayDescription.replace(/\s*-\s*(Serial|Actual)(\s*\/\s*ATR)?\s*:?\s*$/i, '').trim();
               while (displayDescription.endsWith('-') || displayDescription.endsWith(':')) { displayDescription = displayDescription.slice(0, -1).trim(); }
 
-              if (scBarcode && scAtr && scBarcode === scAtr) {
-                displayDescription += ` - Actual / ATR: ${scBarcode}`;
-              } else if (scBarcode && scAtr) {
+              if (scBarcode && scAtr) {
                 displayDescription += ` - Actual: ${scBarcode} (ATR: ${scAtr})`;
               } else if (scBarcode) {
                 displayDescription += ` - Actual: ${scBarcode}`;
@@ -1382,9 +1380,7 @@
                 desc = desc.replace(/\s*-\s*(Serial|Actual)(\s*\/\s*ATR)?\s*:?\s*$/i, '').trim();
                 while (desc.endsWith('-') || desc.endsWith(':')) { desc = desc.slice(0, -1).trim(); }
 
-                if (scBarcode && scAtr && scBarcode === scAtr) {
-                  desc += ` - Actual / ATR: ${scBarcode}`;
-                } else if (scBarcode && scAtr) {
+                if (scBarcode && scAtr) {
                   desc += ` - Actual: ${scBarcode} (ATR: ${scAtr})`;
                 } else if (scBarcode) {
                   desc += ` - Actual: ${scBarcode}`;

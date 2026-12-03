@@ -132,8 +132,6 @@ def generateReport():
                     if table_name == 'verification_of_equipment_serial_numbers':
                         bc_val = (obs.get('barcode_kavach_main_unit') or '').strip()
                         atr_val = (obs.get('atr_serial') or '').strip()
-                        if not atr_val and bc_val:
-                            atr_val = bc_val
                         obs['barcode'] = bc_val
                         obs['atr_serial'] = atr_val
                         if not bc_val and not atr_val and (obs.get('observation_status') or '').strip() in ('Matching', 'Not Matching', 'Manual'):
