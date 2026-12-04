@@ -434,17 +434,17 @@ async function showSection(section, subsection) {
   mainContent.addEventListener("input", markDataAsUnsaved);
   mainContent.addEventListener("change", markDataAsUnsaved);
 
-  const storedLocal = localStorage.getItem("stationDetails");
   const storedSession = sessionStorage.getItem("stationInfo");
+  const urlParamsForStation = new URLSearchParams(window.location.search);
+  const storedLocal = urlParamsForStation.get("station_id") ? localStorage.getItem("stationDetails") : null;
 
   console.log("Stored session data:", storedSession);
 
   let stationInfo = {};
-  if (storedLocal) {
-    stationInfo = JSON.parse(storedLocal);
-  }
-  else if (storedSession) {
+  if (storedSession) {
     stationInfo = JSON.parse(storedSession);
+  } else if (storedLocal) {
+    stationInfo = JSON.parse(storedLocal);
   } else {
     stationInfo = {
       stationId: "",
@@ -508,13 +508,8 @@ async function showSection(section, subsection) {
           if (saveBtn) saveBtn.style.display = 'none';
           if (getDetailsBtn) getDetailsBtn.style.display = 'none';
           if (updateBtn) updateBtn.style.display = 'inline-block';
-        } else {
-          // Current section has NO data, so show Save button (user can enter new data)
-          if (saveBtn) saveBtn.style.display = 'inline-block';
-          if (getDetailsBtn) getDetailsBtn.style.display = 'none';
-          if (updateBtn) updateBtn.style.display = 'none';
+          return;
         }
-        return;
       }
 
       const exists = await existsPromise;
@@ -9554,8 +9549,12 @@ async function saveStationInfo(section) {
     updatedDate: updatedDate,
   };
 
-  // Save to sessionStorage
+  // Save to sessionStorage & reset stale cross-station caches
+  localStorage.removeItem("stationDetails");
   sessionStorage.setItem("stationInfo", JSON.stringify(stationData));
+  window.allObservations = [];
+  window.sectionWiseSno = {};
+  window.editedBarcodes = {};
 
   try {
     const response = await fetch("connect", {
@@ -9578,9 +9577,17 @@ async function saveStationInfo(section) {
 
 
     if (data.success) {
-      showModal("Station info saved successfully!");
+      if (data.already_exists) {
+        const existingName = data.existing_station_name ? ` (${data.existing_station_name})` : "";
+        alert(`⚠️ Station ID ${stationId}${existingName} already has records in the database.\n\nSections with previously saved data will show 'Get Details'. Use a different Station ID if starting a brand-new report.`);
+      } else {
+        showModal("Station info saved successfully!");
+      }
       // Once saved, no unsaved changes
       unsavedChanges = false;
+      if (typeof checkAndHighlightSections === "function") {
+        await checkAndHighlightSections(stationId, zone, division);
+      }
     } else {
       alert("Error: " + data.message);
     }
@@ -10216,6 +10223,13 @@ function updateObservationsTable(sectionID, observations, sno) {
 
   // For each serial number, find an existing observation or create a default one.
   const allRows = sno.map(snoValue => {
+    return filteredObservations.find(obs => obs.S_no === snoValue) || { S_no: snoValue, section_id: sectionID };
+  });
+
+  allRows.forEach((observation) => {
+    const S_no = observation.S_no;
+    let rowId = observation.rowId || S_no;
+
     // Only for section "2_0", override the barcode with any edited value.
     if (sectionID === "2_0" && S_no !== "2.1" && window.editedBarcodes && window.editedBarcodes[rowId] !== undefined) {
       console.log(`Row ${rowId} using edited barcode: ${window.editedBarcodes[rowId]}`);
@@ -10686,8 +10700,8 @@ function getDetails() {
           updateBtn.style.display = 'inline-block';
         }
       } else {
-        if (saveBtn) saveBtn.style.display = 'none';
-        if (getDetailsBtn) getDetailsBtn.style.display = 'inline-block';
+        if (saveBtn) saveBtn.style.display = 'inline-block';
+        if (getDetailsBtn) getDetailsBtn.style.display = 'none';
         if (updateBtn) updateBtn.style.display = 'none';
       }
 
@@ -11797,9 +11811,9 @@ function renderCustomRow(sectionId, s_no, description, templateId) {
         ${s_no} <button type="button" onclick="deleteRowTemplate(this, '${s_no}', '${sectionId}')" style="background: none; border: none; cursor: pointer; font-size: 14px;" title="Delete Row">🗑️</button>
       </td>
       <td class="observation_text">${description}<br>
-        <input type="text" name="barcode_kavach_main_unit" placeholder="Scan Barcode" 
+        <input type="text" name="barcode_kavach_main_unit" pattern="^[25]\\d{15}$" title="Enter a valid serial number" placeholder="Scan Barcode" 
                style="width: 180px; padding: 5px; font-size: 14px;" 
-               oninput="toggleNotInstalledOption(this); markDataAsUnsaved();">
+               oninput="if(this.value.length > 16) this.value = this.value.slice(-16); toggleNotInstalledOption(this); markDataAsUnsaved();">
       </td>
       <td class="atr-cell" style="padding: 5px 10px; vertical-align: middle;">
         <div style="display: flex; gap: 6px; align-items: center;">
@@ -11866,6 +11880,14 @@ function renderCustomRow(sectionId, s_no, description, templateId) {
 
 // Add new row for section 2.0 with password protection and PERSISTENCE
 async function addRowWithPassword(sectionId) {
+  const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
+  const currentStationId = (stationInfo.stationId || document.getElementById("station-id")?.value || "").trim();
+  const currentUserId = localStorage.getItem("user_id") || "";
+  if (!currentStationId) {
+    alert("⚠️ Please enter and save Station Info before adding a new row.");
+    return;
+  }
+
   const password = prompt("Please enter password to add a new PERMANENT row:");
   if (password !== "hbl@123") {
     alert("Incorrect password!");
@@ -11878,34 +11900,35 @@ async function addRowWithPassword(sectionId) {
   const tbodyId = `observations-tbody-${sectionId.replace('.', '_')}`;
   const tbody = document.getElementById(tbodyId);
 
-  // Calculate next S_No
-  let nextSno = "1.26";
+  // Calculate next S_No safely using max existing minor number
+  let nextSno = "1.69";
   if (tbody) {
     const rows = Array.from(tbody.querySelectorAll("tr"));
-    if (rows.length > 0) {
-      const lastRow = rows[rows.length - 1];
-      const lastSnoStr = lastRow.cells[0].innerText.trim().replace("🗑️", ""); // Remove icon if present
-      const lastSnoParts = lastSnoStr.split(".");
-      if (lastSnoParts.length === 2) {
-        const lastNum = parseInt(lastSnoParts[1]);
-        if (!isNaN(lastNum)) {
-          nextSno = `${lastSnoParts[0]}.${lastNum + 1}`;
+    let maxMajor = "1";
+    let maxMinor = 0;
+    rows.forEach((r) => {
+      const snoText = (r.cells[0] ? r.cells[0].innerText : "").trim().replace("🗑️", "").trim();
+      const parts = snoText.split(".");
+      if (parts.length === 2) {
+        const num = parseInt(parts[1], 10);
+        if (!isNaN(num) && num >= maxMinor) {
+          maxMajor = parts[0].trim() || maxMajor;
+          maxMinor = num;
         }
       }
+    });
+    if (maxMinor > 0) {
+      nextSno = `${maxMajor}.${maxMinor + 1}`;
     }
   }
 
-  // Save to backend (Scoped to this station and user so other stations/tablets do NOT see it)
-  const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
-  const currentStationId = stationInfo.stationId || document.getElementById("station-id")?.value?.trim() || "";
-  const currentUserId = localStorage.getItem("user_id") || "";
-
+  // Save to backend (Strictly scoped to this station so other stations/tablets never see it)
   const formData = new FormData();
   formData.append("action", "add");
   formData.append("section_id", sectionId);
   formData.append("s_no", nextSno);
   formData.append("description", unitName);
-  if (currentStationId) formData.append("station_id", currentStationId);
+  formData.append("station_id", currentStationId);
   if (currentUserId) formData.append("user_id", currentUserId);
 
   try {
@@ -12004,13 +12027,17 @@ async function deleteRowTemplate(span, s_no, sectionId) {
   if (!confirm("Are you sure? This will remove the row for all future reports.")) return;
 
   const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
-  const currentStationId = stationInfo.stationId || document.getElementById("station-id")?.value?.trim() || "";
+  const currentStationId = (stationInfo.stationId || document.getElementById("station-id")?.value || "").trim();
+  if (!currentStationId) {
+    alert("Station ID is required to delete a custom row.");
+    return;
+  }
 
   const formData = new FormData();
   formData.append("action", "delete");
   formData.append("section_id", sectionId);
   formData.append("s_no", s_no);
-  if (currentStationId) formData.append("station_id", currentStationId);
+  formData.append("station_id", currentStationId);
 
   try {
     const resp = await fetch("manage_row_templates", { method: "POST", body: formData });
@@ -12026,16 +12053,17 @@ async function deleteRowTemplate(span, s_no, sectionId) {
   }
 }
 
-// Load custom rows for a section (Only loads global templates + this specific station's rows)
+// Load custom rows for a section (Strictly scoped to the active station)
 async function loadCustomRows(sectionId) {
   const stationInfo = JSON.parse(sessionStorage.getItem("stationInfo") || "{}");
-  const currentStationId = stationInfo.stationId || document.getElementById("station-id")?.value?.trim() || "";
+  const currentStationId = (stationInfo.stationId || document.getElementById("station-id")?.value || "").trim();
   const currentUserId = localStorage.getItem("user_id") || "";
+  if (!currentStationId) return;
 
   const formData = new FormData();
   formData.append("action", "fetch");
   formData.append("section_id", sectionId);
-  if (currentStationId) formData.append("station_id", currentStationId);
+  formData.append("station_id", currentStationId);
   if (currentUserId) formData.append("user_id", currentUserId);
 
   try {

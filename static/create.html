@@ -24,7 +24,7 @@
   <script src="libs/pdf.min.js"></script>
 
   <!-- your application logic -->
-  <script src="script.js?v=20261203_07" defer></script>
+  <script src="script.js?v=20261204_01" defer></script>
   <style>
     footer {
       position: fixed;
@@ -206,11 +206,11 @@
   <!-- Additional scripts (for station info handling, etc.) -->
   <script>
     document.addEventListener("DOMContentLoaded", function () {
+      // Never let another tab's localStorage stationDetails bleed into this tab
+      localStorage.removeItem("stationDetails");
       const urlParams = new URLSearchParams(window.location.search);
       const stationId = urlParams.get("station_id");
       if (stationId) {
-        // Clear any stale stationDetails cache in localStorage so previous reports never bleed into this one
-        localStorage.removeItem("stationDetails");
         sessionStorage.setItem("selectedStationId", stationId);
       }
     });

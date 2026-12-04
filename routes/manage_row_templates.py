@@ -42,23 +42,17 @@ def manage_row_templates():
             station_id = (request.form.get('station_id') or request.args.get('station_id') or '').strip()
             user_id = (request.form.get('user_id') or request.args.get('user_id') or '').strip()
 
-            if station_id:
-                # Fetch global templates (station_id IS NULL) PLUS custom rows added for this specific station
-                # Order by s_no numerically (e.g. 1.1, 1.2, ... 1.68, 1.69) not by insert id
-                cursor.execute("""
-                    SELECT * FROM row_templates 
-                    WHERE section_id = %s 
-                      AND (station_id IS NULL OR station_id = '' OR station_id = %s)
-                    ORDER BY CAST(SUBSTRING_INDEX(s_no, '.', 1) AS UNSIGNED) ASC,
-                             CAST(SUBSTRING_INDEX(s_no, '.', -1) AS UNSIGNED) ASC
-                """, (section_id, station_id))
-            else:
-                cursor.execute("""
-                    SELECT * FROM row_templates 
-                    WHERE section_id = %s AND (station_id IS NULL OR station_id = '')
-                    ORDER BY CAST(SUBSTRING_INDEX(s_no, '.', 1) AS UNSIGNED) ASC,
-                             CAST(SUBSTRING_INDEX(s_no, '.', -1) AS UNSIGNED) ASC
-                """, (section_id,))
+            if not station_id:
+                return jsonify({"success": True, "data": []})
+
+            # Fetch ONLY custom rows saved for this specific station (never leak global/other-station rows)
+            cursor.execute("""
+                SELECT * FROM row_templates 
+                WHERE section_id = %s 
+                  AND station_id = %s
+                ORDER BY CAST(SUBSTRING_INDEX(s_no, '.', 1) AS UNSIGNED) ASC,
+                         CAST(SUBSTRING_INDEX(s_no, '.', -1) AS UNSIGNED) ASC
+            """, (section_id, station_id))
                 
             rows = cursor.fetchall()
             return jsonify({"success": True, "data": rows})
@@ -70,13 +64,13 @@ def manage_row_templates():
             station_id = (request.form.get('station_id') or '').strip()
             user_id = (request.form.get('user_id') or '').strip()
 
-            if not section_id or not s_no or not description:
-                return jsonify({"success": False, "message": "Missing required fields"})
+            if not section_id or not s_no or not description or not station_id:
+                return jsonify({"success": False, "message": "Station ID and description are required to add a custom row."})
 
             cursor.execute("""
                 INSERT INTO row_templates (section_id, s_no, description, station_id, user_id) 
                 VALUES (%s, %s, %s, %s, %s)
-            """, (section_id, s_no, description, station_id or None, user_id or None))
+            """, (section_id, s_no, description, station_id, user_id or None))
             return jsonify({"success": True, "id": cursor.lastrowid})
 
         elif action == 'delete':
@@ -84,11 +78,10 @@ def manage_row_templates():
             section_id = (request.form.get('section_id') or '').strip()
             station_id = (request.form.get('station_id') or '').strip()
             
-            if station_id:
-                # ONLY delete station-specific rows - never delete global templates (station_id IS NULL)
-                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND station_id = %s", (section_id, s_no, station_id))
-            else:
-                cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND (station_id IS NULL OR station_id = '')", (section_id, s_no))
+            if not station_id:
+                return jsonify({"success": False, "message": "Station ID is required to delete a custom row."})
+
+            cursor.execute("DELETE FROM row_templates WHERE section_id = %s AND s_no = %s AND station_id = %s", (section_id, s_no, station_id))
             return jsonify({"success": True, "message": "Row template deleted successfully."})
 
         return jsonify({"success": False, "message": f"Unknown action: {action}"})

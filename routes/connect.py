@@ -30,11 +30,16 @@ def connect():
         conn = get_connection()
         cursor = conn.cursor(buffered=True)
 
-        cursor.execute("SELECT 1 FROM station WHERE station_id = %s", (station_id,))
+        cursor.execute("SELECT station_name FROM station WHERE station_id = %s LIMIT 1", (station_id,))
         row = cursor.fetchone()
 
         if row:
-            return jsonify({'success': True, 'message': 'ℹ️ Station already exists. Start time preserved.'})
+            return jsonify({
+                'success': True,
+                'already_exists': True,
+                'existing_station_name': row[0] or '',
+                'message': 'ℹ️ Station already exists. Start time preserved.'
+            })
         else:
             cursor.execute(
                 """INSERT INTO station 
