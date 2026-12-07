@@ -771,9 +771,10 @@ async function showSection(section, subsection) {
     // Check if we came from the Edit button in viewReports
     const urlParams = new URLSearchParams(window.location.search);
     const stationIdFromUrl = urlParams.get('station_id');
+    const stationNameFromUrl = urlParams.get('station_name');
 
     // If we came from the Edit button, auto-load all details and observations
-    if (stationIdFromUrl) {
+    if (stationIdFromUrl || stationNameFromUrl) {
       saveBtnDisplay = "none";
       getDetailsBtnDisplay = "inline-block";
       setTimeout(() => autoLoadReportDetailsIfUrlPresent(), 50);
@@ -10655,7 +10656,13 @@ function getDetails() {
         }
       });
 
-      await checkAndHighlightSections(stationId, zone, division);
+      const resolvedId = (response.stationDetails && response.stationDetails.station_id !== undefined && response.stationDetails.station_id !== null)
+        ? String(response.stationDetails.station_id)
+        : stationId;
+      const resolvedZone = (response.stationDetails && response.stationDetails.railway_zone) || zone;
+      const resolvedDivision = (response.stationDetails && response.stationDetails.division) || division;
+
+      await checkAndHighlightSections(resolvedId, resolvedZone, resolvedDivision);
 
       // Logic to toggle Save vs Update buttons based on whether data exists for the ACTIVE subsection
       const saveBtn = document.getElementById('save-btn');
@@ -12215,19 +12222,15 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
   const urlParams = new URLSearchParams(window.location.search);
 
-  const stationIdFromUrl = urlParams.get('station_id');
+  const stationIdFromUrl = (urlParams.get('station_id') || '').trim();
 
-  if (!stationIdFromUrl) return;
+  const stationNameFromUrl = (urlParams.get('station_name') || '').trim();
 
-
-
-  console.log("🔄 Auto-loading report details for Station ID:", stationIdFromUrl);
+  if (!stationIdFromUrl && !stationNameFromUrl) return;
 
 
 
-  const stationIdInput = document.getElementById("station-id");
-
-  if (stationIdInput) stationIdInput.value = stationIdFromUrl;
+  console.log("🔄 Auto-loading report details for:", { stationIdFromUrl, stationNameFromUrl });
 
 
 
@@ -12235,7 +12238,9 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
     const formData = new FormData();
 
-    formData.append("station-id", stationIdFromUrl);
+    if (stationIdFromUrl) formData.append("station-id", stationIdFromUrl);
+
+    if (stationNameFromUrl) formData.append("station-name", stationNameFromUrl);
 
 
 
@@ -12255,6 +12260,28 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
       console.warn("Auto-load failed to find station details:", res.message);
 
+      const stationIdInput = document.getElementById("station-id");
+
+      const stationNameInput = document.getElementById("station-name");
+
+      if (stationNameFromUrl && stationNameInput) {
+
+        stationNameInput.value = stationNameFromUrl;
+
+        if (stationIdInput) stationIdInput.value = "";
+
+      } else if (stationIdFromUrl && stationIdInput) {
+
+        stationIdInput.value = stationIdFromUrl;
+
+      }
+
+      if (typeof showMessage === "function") {
+
+        showMessage("Station details not found in database. Please verify Station ID and click Get Details.");
+
+      }
+
       return;
 
     }
@@ -12264,6 +12291,18 @@ async function autoLoadReportDetailsIfUrlPresent() {
     console.log("✅ Auto-loaded station details:", res.stationDetails);
 
     populateStationDetails(res.stationDetails);
+
+    const resolvedStationId = (res.stationDetails.station_id !== undefined && res.stationDetails.station_id !== null)
+
+      ? String(res.stationDetails.station_id)
+
+      : stationIdFromUrl;
+
+    if (resolvedStationId) {
+
+      sessionStorage.setItem("selectedStationId", resolvedStationId);
+
+    }
 
 
 
@@ -12329,7 +12368,7 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
     const division = res.stationDetails.division || "";
 
-    await checkAndHighlightSections(stationIdFromUrl, zone, division);
+    await checkAndHighlightSections(resolvedStationId, zone, division);
 
 
 

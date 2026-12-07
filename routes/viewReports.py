@@ -1,6 +1,7 @@
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import re
+from urllib.parse import quote
 from flask import Blueprint, session, render_template_string, request
 from db import get_connection
 
@@ -149,7 +150,7 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
                     <td>{{ report.status_label | safe }}</td>
                     <td>
                         <a href="uploads/reports/{{ report.file_name }}" class="btn view-btn" target="_blank">View</a>
-                        <a href="create.html?station_id={{ report.station_id }}" class="btn edit-btn">Edit</a>
+                        <a href="{{ report.edit_url }}" class="btn edit-btn">Edit</a>
                         <a href="uploads/reports/{{ report.file_name }}" download class="btn download-btn">Download</a>
                         <button class="btn upload-btn" data-report-id="{{ report.id }}" data-station-id="{{ report.station_id }}" data-file-name="{{ report.file_name }}" onclick="openWFMSLogin(event)">Push to WFMS</button>
                     </td>
@@ -494,7 +495,8 @@ VIEW_REPORTS_HTML = """<!DOCTYPE html>
     const rows = document.querySelectorAll('#report-table tbody tr');
     rows.forEach(tr => {
         const text = tr.textContent.toLowerCase();
-        tr.style.display = text.includes(val) ? '' : 'none';
+        const stId = (tr.getAttribute('data-station-id') || '').toLowerCase();
+        tr.style.display = (text.includes(val) || stId.includes(val)) ? '' : 'none';
     });
   });
 </script>
@@ -534,19 +536,72 @@ def viewReports():
             cursor.execute(sql, (username,))
 
         raw_reports = cursor.fetchall()
+
+        # Build station lookup maps so filenames starting with station_name resolve to true station_id
+        cursor.execute("SELECT station_id, station_name, updated_date FROM station ORDER BY id DESC")
+        stations_by_id = {}
+        stations_by_name = {}
+        stations_by_compact = {}
+
+        def _norm_ws(val):
+            return re.sub(r'\s+', ' ', (val or '').strip()).lower()
+
+        def _norm_compact(val):
+            return re.sub(r'[\s_]+', '', (val or '').strip()).lower()
+
+        for st in cursor.fetchall():
+            st_id = str(st['station_id']).strip() if st.get('station_id') is not None else ''
+            st_name = str(st['station_name']).strip() if st.get('station_name') is not None else ''
+            upd = str(st['updated_date'])[:10] if st.get('updated_date') else ''
+            if st_id:
+                stations_by_id.setdefault(st_id.lower(), st_id)
+            if st_name and st_id:
+                stations_by_name.setdefault(_norm_ws(st_name), []).append((st_id, upd))
+                stations_by_compact.setdefault(_norm_compact(st_name), []).append((st_id, upd))
+
+        def _pick_station_id(candidates, rep_date):
+            if not candidates:
+                return None
+            if rep_date:
+                for cid, upd in candidates:
+                    if upd == rep_date:
+                        return cid
+            return candidates[0][0]
+
         formatted_reports = []
 
         for r in raw_reports:
             file_name = r['file_name']
             m_station = re.match(r'^(.*?)_([0-9]{4}-[0-9]{2}-[0-9]{2})_Report_', file_name, re.I)
+            m_dmy = re.match(r'^(.*?)_([0-9]{2})-([0-9]{2})-([0-9]{4})_Report_', file_name, re.I) if not m_station else None
+            m_rep = re.match(r'^(.*?)_Report_', file_name, re.I) if (not m_station and not m_dmy) else None
+
             if m_station:
                 extracted_name = m_station.group(1).strip()
                 report_date = m_station.group(2)
-                station_id = extracted_name
+            elif m_dmy:
+                extracted_name = m_dmy.group(1).strip()
+                report_date = f"{m_dmy.group(4)}-{m_dmy.group(3)}-{m_dmy.group(2)}"
+            elif m_rep:
+                extracted_name = m_rep.group(1).strip()
+                report_date = str(r['upload_date'])[:10] if r['upload_date'] else ''
             else:
                 m_lead = re.match(r'^([^_]+)', file_name)
-                station_id = m_lead.group(1).strip() if m_lead else 'N/A'
+                extracted_name = m_lead.group(1).strip() if m_lead else 'N/A'
                 report_date = str(r['upload_date'])[:10] if r['upload_date'] else ''
+
+            resolved_station_id = (
+                stations_by_id.get(extracted_name.strip().lower())
+                or _pick_station_id(stations_by_name.get(_norm_ws(extracted_name)), report_date)
+                or _pick_station_id(stations_by_compact.get(_norm_compact(extracted_name)), report_date)
+            )
+
+            if resolved_station_id:
+                station_id = resolved_station_id
+                edit_url = f"create.html?station_id={quote(resolved_station_id, safe='')}"
+            else:
+                station_id = extracted_name
+                edit_url = f"create.html?station_name={quote(extracted_name, safe='')}"
 
             m_status = re.search(r'_Report_([^_]+)_Version[\w-]+\.(pdf)$', file_name, re.IGNORECASE)
             status_text = m_status.group(1).strip().lower() if m_status else ''
@@ -566,6 +621,7 @@ def viewReports():
                 'upload_time': r['upload_time'],
                 'user_id': r['user_id'],
                 'station_id': station_id,
+                'edit_url': edit_url,
                 'report_date': report_date,
                 'status_label': status_label
             })

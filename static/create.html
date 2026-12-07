@@ -132,8 +132,9 @@
       const stationInfo = sessionStorage.getItem("stationInfo");
       const urlParams = new URLSearchParams(window.location.search);
       const stationIdParam = urlParams.get("station_id");
+      const stationNameParam = urlParams.get("station_name");
 
-      if (!stationInfo && !stationIdParam) {
+      if (!stationInfo && !stationIdParam && !stationNameParam) {
         const fieldIds = ["station-id", "station-name", "zone", "division", "section-name", "initial-date", "updated-date"];
         fieldIds.forEach(id => {
           const element = document.getElementById(id);
@@ -143,9 +144,9 @@
         });
       }
 
-      // Show URL hash section (e.g. "#0.0"), or default to "0.0" when opening a report via ?station_id=
+      // Show URL hash section (e.g. "#0.0"), or default to "0.0" when opening a report via ?station_id= or ?station_name=
       const hash = window.location.hash;
-      const sectionId = hash ? hash.substring(1) : (stationIdParam ? "0.0" : "");
+      const sectionId = hash ? hash.substring(1) : ((stationIdParam || stationNameParam) ? "0.0" : "");
       if (sectionId && typeof showSection === 'function') {
         showSection(sectionId);
       }

@@ -39,11 +39,12 @@ def sort_sno_key(item):
 @generateReport_bp.route('/generateReport', methods=['POST'])
 def generateReport():
     station_id = (request.form.get('station-id') or request.form.get('station_id') or '').strip()
+    station_name = (request.form.get('station-name') or request.form.get('station_name') or '').strip()
     division = (request.form.get('division') or '').strip()
     zone = (request.form.get('zone') or '').strip()
     section_name = (request.form.get('section-name') or request.form.get('section_name') or '').strip()
 
-    if not station_id:
+    if not station_id and not station_name:
         return jsonify({'success': False, 'message': 'Missing necessary POST data'}), 400
 
     conn = None
@@ -52,7 +53,8 @@ def generateReport():
         cursor = conn.cursor(dictionary=True, buffered=True)
 
         # Fetch station details
-        if zone and division and section_name:
+        station_details = None
+        if station_id and zone and division and section_name:
             cursor.execute(
                 """SELECT id, station_id, station_name, railway_zone, division, section_name, initial_date, updated_date
                    FROM station
@@ -60,17 +62,47 @@ def generateReport():
                 (station_id, zone, division, section_name)
             )
             station_details = cursor.fetchone()
-        else:
-            station_details = None
 
-        if not station_details:
+        if not station_details and station_id:
             cursor.execute(
                 """SELECT id, station_id, station_name, railway_zone, division, section_name, initial_date, updated_date
                    FROM station
-                   WHERE station_id = %s OR station_name = %s LIMIT 1""",
-                (station_id, station_id)
+                   WHERE station_id = %s OR LOWER(TRIM(station_name)) = LOWER(%s)
+                   ORDER BY (station_id = %s) DESC, id DESC LIMIT 1""",
+                (station_id, station_id, station_id)
             )
             station_details = cursor.fetchone()
+
+        if not station_details and station_name:
+            cursor.execute(
+                """SELECT id, station_id, station_name, railway_zone, division, section_name, initial_date, updated_date
+                   FROM station
+                   WHERE LOWER(TRIM(station_name)) = LOWER(%s)
+                   ORDER BY id DESC LIMIT 1""",
+                (station_name,)
+            )
+            station_details = cursor.fetchone()
+
+        if not station_details:
+            lookup_raw = station_id or station_name
+            lookup_ws = re.sub(r'\s+', ' ', lookup_raw).strip().lower()
+            lookup_compact = re.sub(r'[\s_]+', '', lookup_raw).lower()
+            cursor.execute(
+                """SELECT id, station_id, station_name, railway_zone, division, section_name, initial_date, updated_date
+                   FROM station ORDER BY id DESC"""
+            )
+            all_stations = cursor.fetchall()
+            for cand in all_stations:
+                cand_name_ws = re.sub(r'\s+', ' ', (cand.get('station_name') or '')).strip().lower()
+                if cand_name_ws == lookup_ws:
+                    station_details = cand
+                    break
+            if not station_details:
+                for cand in all_stations:
+                    cand_name_cmp = re.sub(r'[\s_]+', '', (cand.get('station_name') or '')).lower()
+                    if cand_name_cmp == lookup_compact:
+                        station_details = cand
+                        break
 
         if not station_details:
             return jsonify({'success': False, 'message': 'Station details not found.'}), 404
