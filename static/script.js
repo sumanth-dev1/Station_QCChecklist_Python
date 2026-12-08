@@ -10193,6 +10193,9 @@ function updateObservationsTable(sectionID, observations, sno) {
             if (rowAtr && p.observation_status === "Matching") {
               atrInput.style.backgroundColor = "#e8f8f5";
               atrInput.style.borderColor = "#2ecc71";
+            } else if (rowAtr && p.observation_status === "Not Matching") {
+              atrInput.style.backgroundColor = "#fff5f5";
+              atrInput.style.borderColor = "#dc3545";
             } else if (rowAtr && p.observation_status === "Manual") {
               atrInput.style.backgroundColor = "#fff8e6";
               atrInput.style.borderColor = "#e67e22";
@@ -10204,6 +10207,8 @@ function updateObservationsTable(sectionID, observations, sno) {
           if (statusDiv) {
             if (rowAtr && p.observation_status === "Matching") {
               statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+            } else if (rowAtr && p.observation_status === "Not Matching") {
+              statusDiv.innerHTML = `<span style="color: #dc3545; font-weight: bold;">✖ Not Matching (${rowAtr})</span>`;
             } else if (rowAtr && p.observation_status === "Manual") {
               statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ Manual (${rowAtr})</span>`;
             } else {
@@ -12702,7 +12707,12 @@ async function fetchUnitAtr(callerBtn) {
 
   const promises = itemsToFetch.map(async (item) => {
     const { tr, bcInput, atrInput, statusDiv, selectEl, remarksEl, scannedValue, partNo } = item;
-    if (isManuallySetAtrRow(tr, bcInput, atrInput, selectEl)) {
+    const currentAtr = atrInput ? atrInput.value.trim() : "";
+    const currentObs = selectEl ? (selectEl.value || "").trim() : "";
+    const skipEmptyAtr = (currentObs === "Not Installed" || currentObs === "Not Applicable");
+    // Only skip rows that already have a displayed ATR serial (or are explicitly Not Installed/Not Applicable);
+    // old/edited reports with empty ATR Serial No must still fetch and display it.
+    if (isManuallySetAtrRow(tr, bcInput, atrInput, selectEl) && (currentAtr || skipEmptyAtr)) {
       keptCount++;
       return;
     }
