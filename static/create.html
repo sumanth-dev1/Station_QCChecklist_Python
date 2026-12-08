@@ -129,10 +129,16 @@
 
   <script>
     window.addEventListener('load', function () {
-      const stationInfo = sessionStorage.getItem("stationInfo");
       const urlParams = new URLSearchParams(window.location.search);
       const stationIdParam = urlParams.get("station_id");
       const stationNameParam = urlParams.get("station_name");
+
+      if (stationIdParam || stationNameParam) {
+        sessionStorage.removeItem("stationInfo");
+        sessionStorage.removeItem("stationDetails");
+      }
+
+      const stationInfo = sessionStorage.getItem("stationInfo");
 
       if (!stationInfo && !stationIdParam && !stationNameParam) {
         const fieldIds = ["station-id", "station-name", "zone", "division", "section-name", "initial-date", "updated-date"];

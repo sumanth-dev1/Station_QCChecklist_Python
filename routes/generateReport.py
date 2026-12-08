@@ -93,14 +93,16 @@ def generateReport():
             )
             all_stations = cursor.fetchall()
             for cand in all_stations:
+                cand_id_ws = re.sub(r'\s+', ' ', str(cand.get('station_id') or '')).strip().lower()
                 cand_name_ws = re.sub(r'\s+', ' ', (cand.get('station_name') or '')).strip().lower()
-                if cand_name_ws == lookup_ws:
+                if cand_id_ws == lookup_ws or cand_name_ws == lookup_ws:
                     station_details = cand
                     break
             if not station_details:
                 for cand in all_stations:
+                    cand_id_cmp = re.sub(r'[\s_]+', '', str(cand.get('station_id') or '')).lower()
                     cand_name_cmp = re.sub(r'[\s_]+', '', (cand.get('station_name') or '')).lower()
-                    if cand_name_cmp == lookup_compact:
+                    if cand_id_cmp == lookup_compact or cand_name_cmp == lookup_compact:
                         station_details = cand
                         break
 
