@@ -12517,27 +12517,20 @@ function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, rema
 
 function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, dataMatched) {
   const currentObs = selectEl ? (selectEl.value || "").trim() : "";
-  const currentBc = bcInput ? bcInput.value.trim() : "";
-  const initialBc = bcInput ? (bcInput.getAttribute("data-initial") || "").trim() : "";
   const currentAtr = atrInput ? atrInput.value.trim() : "";
-  const initialAtr = atrInput ? (atrInput.getAttribute("data-initial") || "").trim() : "";
-  const barcodeReplacedUnverified =
-    Boolean(tr && tr.dataset && tr.dataset.barcodeDirty === "1") ||
-    (
-      !(tr && tr.dataset && tr.dataset.manualOverride === "1") &&
-      Boolean(currentBc && initialBc && currentBc !== initialBc && currentAtr === initialAtr)
-    );
-  const preserveUserChoice =
-    !barcodeReplacedUnverified &&
-    (
-      currentObs === "Not Matching" ||
-      Boolean(tr && tr.dataset && tr.dataset.manualOverride === "1" && currentObs && currentObs !== "Select")
-    );
+  const preserveUserChoice = isManuallySetAtrRow(tr, bcInput, atrInput, selectEl);
+
+  const escapedScanned = scannedValue ? scannedValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+  const suffixZeroMatch = (scannedValue && fetchedSerial)
+    ? new RegExp(`(?:^|_)0*${escapedScanned}$`, "i").test(fetchedSerial)
+    : false;
+  // For prefixed/zero-padded ERP part numbers (e.g. 5000755084_2002739_0000209559), display the clean serial (209559)
+  const displaySerial = suffixZeroMatch ? scannedValue : fetchedSerial;
 
   if (atrInput && (!preserveUserChoice || !currentAtr)) {
-    atrInput.value = fetchedSerial;
-    atrInput.dataset.initialValue = fetchedSerial;
-    atrInput.setAttribute('data-initial', fetchedSerial);
+    atrInput.value = displaySerial;
+    atrInput.dataset.initialValue = displaySerial;
+    atrInput.setAttribute('data-initial', displaySerial);
   }
   if (bcInput && bcInput.value.trim()) {
     bcInput.setAttribute('data-initial', bcInput.value.trim());
@@ -12548,7 +12541,7 @@ function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scanned
   }
 
   if (preserveUserChoice) {
-    const shownAtr = atrInput ? atrInput.value.trim() : fetchedSerial;
+    const shownAtr = atrInput ? atrInput.value.trim() : displaySerial;
     if (atrInput) {
       if (currentObs === "Not Matching") {
         atrInput.style.backgroundColor = "#fff5f5";
@@ -12565,12 +12558,8 @@ function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scanned
     return "kept";
   }
 
-  const escapedScanned = scannedValue ? scannedValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-  const suffixZeroMatch = (scannedValue && fetchedSerial)
-    ? new RegExp(`(?:^|_)0*${escapedScanned}$`, "i").test(fetchedSerial)
-    : false;
   const isMatch = scannedValue
-    ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase() || suffixZeroMatch)
+    ? (scannedValue.toLowerCase() === displaySerial.toLowerCase() || suffixZeroMatch)
     : Boolean(dataMatched);
 
   if (isMatch) {
