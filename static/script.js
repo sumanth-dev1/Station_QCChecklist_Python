@@ -12209,36 +12209,34 @@ function showMessage(msg) {
     msgBox.style.display = "none";
   }, 2000);
 }
-async function checkForUpdates(silent = false) {
+async function checkForUpdates() {
 
   if (!navigator.onLine) {
-    if (!silent) showMessage("No internet Connection.");
+    showMessage("No internet Connection.");
     return;
   }
 
-  if (!silent) showLoader(true);
+  showLoader(true);
   try {
     const res = await fetch("update_version", { cache: "no-store" });
     const data = await res.json();
 
-    if (!silent) showLoader(false);
+    showLoader(false);
     if (data.status === "updated") {
-      showMessage("Software updated successfully. Reloading...");
+      showMessage("Software updated successfully");
       setTimeout(() => location.reload(), 1500);
     }
     else if (data.status === "uptodate") {
-      if (!silent) showMessage("Already upto Date");
+      showMessage("Already upto Date");
     }
     else {
       console.log(data);
-      if (!silent) showMessage("Update Failed: " + (data.step || ""));
+      showMessage("Update Failed: " + (data.step || ""));
     }
   }
   catch (err) {
-    if (!silent) {
-      showLoader(false);
-      showMessage("Error connecting to server");
-    }
+    showLoader(false);
+    showMessage("Error connecting to server");
   }
 
 
@@ -12425,12 +12423,11 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
 
 
-window.addEventListener('online', () => checkForUpdates(true));
+window.addEventListener('online', checkForUpdates);
 
-// Silently check for updates once per browser session without blocking the UI
-if (navigator.onLine && !sessionStorage.getItem("autoUpdateChecked")) {
-  sessionStorage.setItem("autoUpdateChecked", "1");
-  checkForUpdates(true);
+// Also check immediately when the page loads if already online
+if (navigator.onLine) {
+  checkForUpdates();
 }
 
 
