@@ -16,6 +16,7 @@ logging.basicConfig(
 
 app = Flask(__name__, static_folder='static')
 app.secret_key = config.SECRET_KEY
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
 # Register all endpoint blueprints
 from routes.connect import connect_bp
@@ -156,7 +157,15 @@ def serve_static(path):
 
 @app.after_request
 def add_cache_control_headers(response):
-    if "Cache-Control" not in response.headers:
+    content_type = (response.content_type or "").lower()
+    is_mutable = (
+        "text/html" in content_type
+        or "javascript" in content_type
+        or "text/css" in content_type
+        or "application/json" in content_type
+        or "application/pdf" in content_type
+    )
+    if is_mutable or "Cache-Control" not in response.headers:
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"

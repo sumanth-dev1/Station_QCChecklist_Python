@@ -1,6 +1,7 @@
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import urllib.parse
+import re
 import sqlite3
 import gzip
 import requests
@@ -37,6 +38,17 @@ def query_offline_master(part_no_str):
         cur = conn.cursor()
         cur.execute("SELECT part_no, name, system_code, level, type FROM equipment_master WHERE part_no = ? LIMIT 1", (clean_part,))
         row = cur.fetchone()
+        if not row and len(clean_part) >= 5:
+            # Match prefixed/zero-padded serials such as CalAmp Radio Modems (e.g. 5000755084_2002739_0000211642)
+            cur.execute(
+                "SELECT part_no, name, system_code, level, type FROM equipment_master WHERE part_no LIKE ? OR part_no LIKE ? LIMIT 25",
+                (f"%_{clean_part}", f"%_0%{clean_part}")
+            )
+            suffix_pat = re.compile(r'(?:^|_)0*' + re.escape(clean_part) + r'$', re.IGNORECASE)
+            for cand in cur.fetchall():
+                if suffix_pat.search(str(cand[0] or '')):
+                    row = cand
+                    break
         if not row and len(clean_part) >= 10:
             cur.execute("SELECT part_no, name, system_code, level, type FROM equipment_master WHERE part_no LIKE ? LIMIT 1", (f"%{clean_part}",))
             row = cur.fetchone()

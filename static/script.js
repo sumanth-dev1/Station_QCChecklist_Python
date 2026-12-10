@@ -10083,6 +10083,121 @@ function resolveSection2DisplayStatus(sectionID, obs) {
   return rawStatus;
 }
 
+function applyObservationDataToRow(row, sectionID, sNo, p) {
+  // Update Dropdown
+  const select = row.querySelector("select.status-dropdown");
+  if (select) {
+    select.value = resolveSection2DisplayStatus(sectionID, p);
+    select.setAttribute('data-initial', select.value);
+    highlightSelect(select);
+  }
+
+  // Update Remarks
+  const textarea = row.querySelector("td.remarks textarea");
+  if (textarea) {
+    textarea.value = p.remarks || '';
+    textarea.setAttribute('data-initial', textarea.value);
+  }
+
+  // Update Number Input if it exists (for checkEarthResistance/checkVoltage)
+  const numberInput = row.querySelector("input[type='number']");
+  if (numberInput && p.remarks) {
+    const val = parseFloat(p.remarks);
+    if (!isNaN(val)) {
+      numberInput.value = val;
+      numberInput.setAttribute('data-initial', val);
+      if (select) {
+        select.disabled = true;
+        const optNA = select.querySelector('option[value="Not Applicable"]');
+        const optOk = select.querySelector('option[value="Ok"]');
+        const optNotOk = select.querySelector('option[value="Not Ok"]');
+        if (optNA) optNA.style.display = 'none';
+        if (optOk) optOk.style.display = '';
+        if (optNotOk) optNotOk.style.display = '';
+      }
+      if (textarea) {
+        textarea.readOnly = true;
+      }
+    }
+  }
+
+  // Update Images
+  const imgContainer = row.querySelector('div[id^="image-container-"]');
+  if (imgContainer) {
+    const containerId = imgContainer.id;
+    const rowIdPart = containerId.replace('image-container-', '');
+
+    if (p.images && p.images.length > 0) {
+      imgContainer.innerHTML = p.images.map((imgPath, idx) => `
+                  <div class="image-container" style="position: relative; display: inline-block;">
+                      <img id="captured-image-${rowIdPart}-${idx}" src="${imgPath}" alt="Uploaded Image" width="100" style="margin:5px;" onerror="console.error('Error loading image')">
+                      <span style="position:absolute; top:0; right:0; cursor:pointer; color:red; font-weight:bold;" onclick="deleteImage(event, '${sectionID}', '${sNo}', '${imgPath}')">&times;</span>
+                  </div>
+               `).join("");
+    } else {
+      imgContainer.innerHTML = "";
+    }
+  }
+
+  // Handle Barcode & ATR (Section 2.0 specific)
+  if (sectionID === "2_0" || sectionID === "2.0") {
+    delete row.dataset.barcodeDirty;
+    delete row.dataset.manualOverride;
+    const bcInput = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
+    if (bcInput) {
+      let rowId = sNo;
+      if (window.editedBarcodes && window.editedBarcodes[rowId] !== undefined) {
+        p.barcode_kavach_main_unit = window.editedBarcodes[rowId];
+      }
+      bcInput.value = p.barcode_kavach_main_unit || p.barcode || '';
+      bcInput.setAttribute('data-initial', bcInput.value);
+    }
+    const atrInput = row.querySelector(".atr-serial-input");
+    const statusDiv = row.querySelector(".atr-status-msg");
+    const rowAtr = (p.atr_serial || "").trim();
+    if (atrInput) {
+      atrInput.value = rowAtr;
+      atrInput.setAttribute('data-initial', rowAtr);
+      if (rowAtr && p.observation_status === "Matching") {
+        atrInput.style.backgroundColor = "#e8f8f5";
+        atrInput.style.borderColor = "#2ecc71";
+      } else if (rowAtr && p.observation_status === "Not Matching") {
+        atrInput.style.backgroundColor = "#fff5f5";
+        atrInput.style.borderColor = "#dc3545";
+      } else if (rowAtr && p.observation_status === "Manual") {
+        atrInput.style.backgroundColor = "#fff8e6";
+        atrInput.style.borderColor = "#e67e22";
+      } else {
+        atrInput.style.backgroundColor = "";
+        atrInput.style.borderColor = "";
+      }
+    }
+    if (statusDiv) {
+      if (rowAtr && p.observation_status === "Matching") {
+        statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
+      } else if (rowAtr && p.observation_status === "Not Matching") {
+        statusDiv.innerHTML = `<span style="color: #dc3545; font-weight: bold;">✖ Not Matching (${rowAtr})</span>`;
+      } else if (rowAtr && p.observation_status === "Manual") {
+        statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ Manual (${rowAtr})</span>`;
+      } else {
+        statusDiv.innerHTML = "";
+      }
+    }
+  }
+}
+
+function extractCustomObservationLabel(obs) {
+  const ta = document.createElement('textarea');
+  ta.innerHTML = String((obs && obs.observation_text) || (obs && obs.S_no) || '');
+  let cleanDesc = ta.value.replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+  const bcStr = String((obs && (obs.barcode_kavach_main_unit || obs.barcode)) || '').trim();
+  if (bcStr && cleanDesc.endsWith(bcStr)) {
+    cleanDesc = cleanDesc.slice(0, -bcStr.length).trim();
+  }
+  if (!cleanDesc) cleanDesc = (obs && obs.S_no) || 'Custom Item';
+  return cleanDesc.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function updateObservationsTable(sectionID, observations, sno) {
   const tbody = document.getElementById(`observations-tbody-${sectionID}`);
   if (!tbody) {
@@ -10099,125 +10214,35 @@ function updateObservationsTable(sectionID, observations, sno) {
     const obsMap = {};
     observations.forEach(obs => { obsMap[obs.S_no] = obs; });
 
+    const existingSnos = new Set();
     existingRows.forEach(row => {
       // Identify S_no from the first cell
       const firstCell = row.cells[0];
       if (!firstCell) return;
-      const sNo = firstCell.innerText.trim().split(' ')[0]; // Handle cases like "1.1 (button)"
+      const sNo = firstCell.innerText.trim().split(/\s+/)[0]; // Handle cases like "1.1 (button)"
+      if (sNo) existingSnos.add(sNo);
 
       // If we have saved data for this S_no, update the UI
       if (obsMap[sNo]) {
-        const p = obsMap[sNo];
-
-        // Update Dropdown
-        const select = row.querySelector("select.status-dropdown");
-        if (select) {
-          select.value = resolveSection2DisplayStatus(sectionID, p);
-          select.setAttribute('data-initial', select.value);
-          highlightSelect(select);
-        }
-
-        // Update Remarks
-        const textarea = row.querySelector("td.remarks textarea");
-        if (textarea) {
-          textarea.value = p.remarks || '';
-          textarea.setAttribute('data-initial', textarea.value);
-        }
-
-        // Update Number Input if it exists (for checkEarthResistance/checkVoltage)
-        const numberInput = row.querySelector("input[type='number']");
-        if (numberInput && p.remarks) {
-          const val = parseFloat(p.remarks);
-          if (!isNaN(val)) {
-            numberInput.value = val;
-            numberInput.setAttribute('data-initial', val);
-            if (select) {
-              select.disabled = true;
-              // Ensure Ok and Not Ok options are displayed, and Not Applicable is hidden
-              const optNA = select.querySelector('option[value="Not Applicable"]');
-              const optOk = select.querySelector('option[value="Ok"]');
-              const optNotOk = select.querySelector('option[value="Not Ok"]');
-              if (optNA) optNA.style.display = 'none';
-              if (optOk) optOk.style.display = '';
-              if (optNotOk) optNotOk.style.display = '';
-            }
-            if (textarea) {
-              textarea.readOnly = true;
-            }
-          }
-        }
-
-        // Update Images
-        // We need to find the image container. In static HTML, IDs might differ (row-411 vs rowId 4.1.1)
-        // But the image container is usually inside the last cell.
-        // Let's rely on the row structure or find container by ID pattern if possible.
-        // Static HTML uses id="image-container-411" (numeric).
-        // We can search for div[id^="image-container-"] within the row.
-        const imgContainer = row.querySelector('div[id^="image-container-"]');
-        if (imgContainer) {
-          // Extract the numeric/string rowId suffix from the container ID
-          const containerId = imgContainer.id;
-          const rowIdPart = containerId.replace('image-container-', '');
-
-          if (p.images && p.images.length > 0) {
-            imgContainer.innerHTML = p.images.map((imgPath, idx) => `
-                        <div class="image-container" style="position: relative; display: inline-block;">
-                            <img id="captured-image-${rowIdPart}-${idx}" src="${imgPath}" alt="Uploaded Image" width="100" style="margin:5px;" onerror="console.error('Error loading image')">
-                            <span style="position:absolute; top:0; right:0; cursor:pointer; color:red; font-weight:bold;" onclick="deleteImage(event, '${sectionID}', '${sNo}', '${imgPath}')">&times;</span>
-                        </div>
-                     `).join("");
-          } else {
-            imgContainer.innerHTML = "";
-          }
-        }
-
-        // Handle Barcode & ATR (Section 2.0 specific)
-        if (sectionID === "2_0" || sectionID === "2.0") {
-          delete row.dataset.barcodeDirty;
-          delete row.dataset.manualOverride;
-          const bcInput = row.querySelector("input[name='barcode_kavach_main_unit'], td:nth-child(2) input[type='text'], input[placeholder*='Barcode']");
-          if (bcInput) {
-            let rowId = sNo;
-            if (window.editedBarcodes && window.editedBarcodes[rowId] !== undefined) {
-              p.barcode_kavach_main_unit = window.editedBarcodes[rowId];
-            }
-            bcInput.value = p.barcode_kavach_main_unit || p.barcode || '';
-            bcInput.setAttribute('data-initial', bcInput.value);
-          }
-          const atrInput = row.querySelector(".atr-serial-input");
-          const statusDiv = row.querySelector(".atr-status-msg");
-          const rowAtr = (p.atr_serial || "").trim();
-          if (atrInput) {
-            atrInput.value = rowAtr;
-            atrInput.setAttribute('data-initial', rowAtr);
-            if (rowAtr && p.observation_status === "Matching") {
-              atrInput.style.backgroundColor = "#e8f8f5";
-              atrInput.style.borderColor = "#2ecc71";
-            } else if (rowAtr && p.observation_status === "Not Matching") {
-              atrInput.style.backgroundColor = "#fff5f5";
-              atrInput.style.borderColor = "#dc3545";
-            } else if (rowAtr && p.observation_status === "Manual") {
-              atrInput.style.backgroundColor = "#fff8e6";
-              atrInput.style.borderColor = "#e67e22";
-            } else {
-              atrInput.style.backgroundColor = "";
-              atrInput.style.borderColor = "";
-            }
-          }
-          if (statusDiv) {
-            if (rowAtr && p.observation_status === "Matching") {
-              statusDiv.innerHTML = `<span style="color: #27ae60; font-weight: bold;">✔ Matched (${rowAtr})</span>`;
-            } else if (rowAtr && p.observation_status === "Not Matching") {
-              statusDiv.innerHTML = `<span style="color: #dc3545; font-weight: bold;">✖ Not Matching (${rowAtr})</span>`;
-            } else if (rowAtr && p.observation_status === "Manual") {
-              statusDiv.innerHTML = `<span style="color: #e67e22; font-weight: bold;">✖ Manual (${rowAtr})</span>`;
-            } else {
-              statusDiv.innerHTML = "";
-            }
-          }
-        }
+        applyObservationDataToRow(row, sectionID, sNo, obsMap[sNo]);
       }
     });
+
+    // Render any saved custom/added rows (e.g. 1.68+) present in DB observations
+    // even if row_templates lacks a station_id-scoped entry for this station
+    if ((sectionID === "2_0" || sectionID === "2.0") && typeof renderCustomRow === "function") {
+      observations.forEach(obs => {
+        const sNo = obs && obs.S_no ? String(obs.S_no).trim() : "";
+        if (!sNo || existingSnos.has(sNo)) return;
+        const safeLabel = extractCustomObservationLabel(obs);
+        renderCustomRow("2_0", sNo, safeLabel, null);
+        const addedRow = document.getElementById(`row-${sNo}`);
+        if (addedRow) {
+          existingSnos.add(sNo);
+          applyObservationDataToRow(addedRow, sectionID, sNo, obs);
+        }
+      });
+    }
     return; // Done updating, skip rebuild
   }
 
@@ -12184,35 +12209,36 @@ function showMessage(msg) {
     msgBox.style.display = "none";
   }, 2000);
 }
-async function checkForUpdates() {
+async function checkForUpdates(silent = false) {
 
   if (!navigator.onLine) {
-    showMessage("No internet Connection.");
+    if (!silent) showMessage("No internet Connection.");
     return;
   }
 
-  showLoader(true);
+  if (!silent) showLoader(true);
   try {
-    const res = await fetch("update_version");
+    const res = await fetch("update_version", { cache: "no-store" });
     const data = await res.json();
 
-    showLoader(false);
+    if (!silent) showLoader(false);
     if (data.status === "updated") {
-
-      showMessage("Software updated successfully");
+      showMessage("Software updated successfully. Reloading...");
       setTimeout(() => location.reload(), 1500);
     }
     else if (data.status === "uptodate") {
-      showMessage("Already upto Date");
+      if (!silent) showMessage("Already upto Date");
     }
     else {
-      console.log(data); // 👈 IMPORTANT
-      showMessage("Update Failed: " + (data.step || ""));
+      console.log(data);
+      if (!silent) showMessage("Update Failed: " + (data.step || ""));
     }
   }
   catch (err) {
-    showLoader(false);
-    showMessage("Error connecting to server")
+    if (!silent) {
+      showLoader(false);
+      showMessage("Error connecting to server");
+    }
   }
 
 
@@ -12399,12 +12425,13 @@ async function autoLoadReportDetailsIfUrlPresent() {
 
 
 
-window.addEventListener('online', checkForUpdates);
+window.addEventListener('online', () => checkForUpdates(true));
 
-// Also check immediately when the page loads if already online
-if (navigator.onLine) {
-  checkForUpdates();
- }
+// Silently check for updates once per browser session without blocking the UI
+if (navigator.onLine && !sessionStorage.getItem("autoUpdateChecked")) {
+  sessionStorage.setItem("autoUpdateChecked", "1");
+  checkForUpdates(true);
+}
 
 
 window.addEventListener('load', function () { fetch('sync_structure').then(res => res.text()).then(data => console.log('Structure Sync:', data)); });
@@ -12492,7 +12519,25 @@ function applyManualAtrFallback(tr, bcInput, selectEl, atrInput, statusDiv, rema
 }
 
 function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, dataMatched) {
-  if (atrInput) {
+  const currentObs = selectEl ? (selectEl.value || "").trim() : "";
+  const currentBc = bcInput ? bcInput.value.trim() : "";
+  const initialBc = bcInput ? (bcInput.getAttribute("data-initial") || "").trim() : "";
+  const currentAtr = atrInput ? atrInput.value.trim() : "";
+  const initialAtr = atrInput ? (atrInput.getAttribute("data-initial") || "").trim() : "";
+  const barcodeReplacedUnverified =
+    Boolean(tr && tr.dataset && tr.dataset.barcodeDirty === "1") ||
+    (
+      !(tr && tr.dataset && tr.dataset.manualOverride === "1") &&
+      Boolean(currentBc && initialBc && currentBc !== initialBc && currentAtr === initialAtr)
+    );
+  const preserveUserChoice =
+    !barcodeReplacedUnverified &&
+    (
+      currentObs === "Not Matching" ||
+      Boolean(tr && tr.dataset && tr.dataset.manualOverride === "1" && currentObs && currentObs !== "Select")
+    );
+
+  if (atrInput && (!preserveUserChoice || !currentAtr)) {
     atrInput.value = fetchedSerial;
     atrInput.dataset.initialValue = fetchedSerial;
     atrInput.setAttribute('data-initial', fetchedSerial);
@@ -12505,8 +12550,30 @@ function applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scanned
     delete tr.dataset.manualOverride;
   }
 
+  if (preserveUserChoice) {
+    const shownAtr = atrInput ? atrInput.value.trim() : fetchedSerial;
+    if (atrInput) {
+      if (currentObs === "Not Matching") {
+        atrInput.style.backgroundColor = "#fff5f5";
+        atrInput.style.borderColor = "#dc3545";
+      } else {
+        atrInput.style.backgroundColor = "#e8f8f5";
+        atrInput.style.borderColor = "#2ecc71";
+      }
+    }
+    if (statusDiv) {
+      const color = currentObs === "Not Matching" ? "#dc3545" : "#2c3e50";
+      statusDiv.innerHTML = `<span style="color: ${color}; font-weight: 600;">ℹ Kept: ${currentObs}${shownAtr ? ` (${shownAtr})` : ""}</span>`;
+    }
+    return "kept";
+  }
+
+  const escapedScanned = scannedValue ? scannedValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+  const suffixZeroMatch = (scannedValue && fetchedSerial)
+    ? new RegExp(`(?:^|_)0*${escapedScanned}$`, "i").test(fetchedSerial)
+    : false;
   const isMatch = scannedValue
-    ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase())
+    ? (scannedValue.toLowerCase() === fetchedSerial.toLowerCase() || suffixZeroMatch)
     : Boolean(dataMatched);
 
   if (isMatch) {
@@ -12743,6 +12810,8 @@ async function fetchUnitAtr(callerBtn) {
         const outcome = applyAtrMatchResult(tr, bcInput, atrInput, statusDiv, selectEl, scannedValue, fetchedSerial, partName, data.matched === true);
         if (outcome === "matched") {
           matchedCount++;
+        } else if (outcome === "kept") {
+          keptCount++;
         } else {
           mismatchCount++;
         }
